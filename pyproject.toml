@@ -1,0 +1,25 @@
+[project]
+name = "fuel-crisis-game"
+version = "0.1.0"
+description = "Fill up your tank and get out of town!"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.15.20",
+    "ty>=0.0.55",
+]
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.rules]
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+
+[tool.ruff.lint]
+extend-select = ["ANN", "PYI"]
+preview = true
