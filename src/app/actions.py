@@ -1,23 +1,27 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any
 
 from app.city import City
 from app.driver import Driver
 
 
-@dataclass
 class Action(ABC):
+    def __init_subclass__(cls, **kwargs: dict[str, Any]) -> None:
+        super().__init_subclass__(**kwargs)
+        dataclass(cls)
+
     @abstractmethod
     def execute(self) -> bool:
         pass
 
 
-@dataclass
+@dataclass(kw_only=True)
 class WithDriver:
     driver: Driver
 
 
-@dataclass
+@dataclass(kw_only=True)
 class WithCity:
     city: City
 
