@@ -1,6 +1,6 @@
 import unittest
 
-from app.actions import EnterCity, FillUpCar, GiftFuel, LeaveCity
+from app.actions import EnterCity, FillUpCar, GiftFuel, LeaveCity, StealFuel
 from app.city import City
 from app.driver import Driver
 
@@ -13,6 +13,8 @@ class ActionsTest(unittest.TestCase):
             init_fuel=10,
             init_capacity=150,
             price_win=100,
+            steal_capacity=20,
+            protection_force=0.25,
         )
         self.driver = Driver(id=0, name="Test Driver")
         self.other_city = City(id=1, name="Other City")
@@ -130,6 +132,20 @@ class ActionsTest(unittest.TestCase):
         self.driver.luck = 1e-7
         result = any(action.execute() for _ in range(100))
         self.assertFalse(result, "Bad luck")
+
+    def test_steal_fuel_ok(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.city).execute()
+        self.city.protection_force = 1e-7
+        self.city.steal_capacity = 999999
+        self.driver.luck = 999999
+        action = StealFuel(driver=self.driver, other_driver=self.other_driver)
+        result = any(action.execute() for _ in range(100))
+        self.assertTrue(result)
+        self.assertLess(
+            self.other_driver.fuel, self.city.init_fuel, "Victim loses fuel"
+        )
+        self.assertGreater(self.driver.fuel, self.city.init_fuel, "Attacker gets fuel")
 
 
 if __name__ == "__main__":
