@@ -1,6 +1,6 @@
 import unittest
 
-from app.actions import EnterCity, GiftFuel, LeaveCity
+from app.actions import EnterCity, FillUpCar, GiftFuel, LeaveCity
 from app.city import City
 from app.driver import Driver
 
@@ -80,8 +80,9 @@ class ActionsTest(unittest.TestCase):
         result = action.execute()
         self.assertTrue(result)
         self.assertEqual(self.driver.fuel, 4, "First driver gets full tank")
-        self.assertEqual(self.other_driver.fuel, 16, "Second driver gives as much fuel as it fits")
-
+        self.assertEqual(
+            self.other_driver.fuel, 16, "Second driver gives as much fuel as it fits"
+        )
 
     def test_driver_gifts_fuel_fail(self) -> None:
         EnterCity(driver=self.driver, city=self.city).execute()
@@ -106,6 +107,29 @@ class ActionsTest(unittest.TestCase):
         action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=4)
         result = action.execute()
         self.assertFalse(result, "No free space to receive fuel")
+
+    def test_fill_up_car_ok(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        self.city.station_capacity = 999999
+        self.driver.luck = 999999
+        action = FillUpCar(driver=self.driver)
+        result = any(action.execute() for _ in range(100))
+        self.assertTrue(result)
+        self.assertGreater(
+            self.driver.fuel, self.city.init_fuel, "Fuel level increased"
+        )
+
+    def test_fill_up_car_fail(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        self.city.station_capacity = 0
+        action = FillUpCar(driver=self.driver)
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "No fuel on station")
+
+        self.city.station_capacity = 10
+        self.driver.luck = 1e-7
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "Bad luck")
 
 
 if __name__ == "__main__":
