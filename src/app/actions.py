@@ -82,3 +82,23 @@ class FillUpCar(Action, WithDriver):
             self.driver.add_fuel(fuel)
             return True
         return False
+
+
+class StealFuel(Action, With2Drivers):
+    def execute(self) -> bool:
+        if not self.driver.city or self.driver.city != self.other_driver.city:
+            return False
+        if not self.driver.free_space:
+            return False
+        defend = self.other_driver.city.protection_force
+        defend = self.other_driver.rand_value(defend)
+        if defend >= 1.0:
+            return False
+        fuel = self.driver.city.steal_capacity
+        fuel = int(self.driver.rand_value(fuel))
+        fuel = min(fuel, self.driver.free_space, self.other_driver.fuel)
+        if fuel > 0:
+            self.other_driver.sub_fuel(fuel)
+            self.driver.add_fuel(fuel)
+            return True
+        return False
