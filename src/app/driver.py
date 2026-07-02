@@ -4,7 +4,7 @@ from typing import Self
 from app.city import City
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Driver:
     id: int = 0
     name: str = ""
