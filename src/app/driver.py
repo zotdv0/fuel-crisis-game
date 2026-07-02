@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from random import uniform
 from typing import Self
 
 from app.city import City
@@ -12,6 +13,7 @@ class Driver:
     city: City | None = None
     fuel: int = 0
     capacity: int = 0
+    luck: float = 1.0
 
     @property
     def free_space(self) -> int:
@@ -41,3 +43,6 @@ class Driver:
         self.capacity = max(0, self.capacity - amount)
         self.fuel = min(self.fuel, self.capacity)
         return self
+
+    def rand_value(self, high: float = 1.0) -> float:
+        return uniform(0.0, self.luck * high)
