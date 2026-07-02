@@ -1,0 +1,12 @@
+from dataclasses import dataclass
+
+
+@dataclass
+class City:
+    id: int
+    name: str
+
+    init_fuel: int = 0
+    init_capacity: int = 0
+    station_capacity: int = 0
+    price_win: int = 0
