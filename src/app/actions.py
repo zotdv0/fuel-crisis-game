@@ -7,16 +7,22 @@ from app.driver import Driver
 
 @dataclass
 class Action(ABC):
-    driver: Driver
-
     @abstractmethod
     def execute(self) -> bool:
         pass
 
 
-class EnterCity(Action):
+@dataclass
+class WithDriver:
+    driver: Driver
+
+
+@dataclass
+class WithCity:
     city: City
 
+
+class EnterCity(Action, WithDriver, WithCity):
     def execute(self) -> bool:
         if not self.driver.city:
             self.driver.city = self.city
@@ -26,7 +32,7 @@ class EnterCity(Action):
         return False
 
 
-class LeaveCity(Action):
+class LeaveCity(Action, WithDriver):
     def execute(self) -> bool:
         if not self.driver.city:
             return False
