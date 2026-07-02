@@ -69,6 +69,29 @@ class DriverTest(unittest.TestCase):
             driver.fuel, 1, "Increasing capacity doesn't change fuel level"
         )
 
+    def test_rand_value(self) -> None:
+        driver = Driver(id=0, name="Test Driver")
+
+        high = 20
+        result = all(
+            0.0 <= driver.rand_value(high=high) <= high * driver.luck
+            for _ in range(1000)
+        )
+        self.assertTrue(result, "All random values are inside interval")
+
+        driver.luck = 0.1
+        result = any(
+            driver.rand_value(high=high) > high * driver.luck for _ in range(1000)
+        )
+        self.assertFalse(result, "Low luck decreases interval")
+
+        driver.luck = 20.0
+        result = any(
+            high < driver.rand_value(high=high) < high * driver.luck
+            for _ in range(1000)
+        )
+        self.assertTrue(result, "High luck increases interval")
+
 
 if __name__ == "__main__":
     unittest.main()
