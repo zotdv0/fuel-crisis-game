@@ -22,8 +22,18 @@ class WithDriver:
 
 
 @dataclass(kw_only=True)
+class With2Drivers(WithDriver):
+    other_driver: Driver
+
+
+@dataclass(kw_only=True)
 class WithCity:
     city: City
+
+
+@dataclass(kw_only=True)
+class WithFuelAmount:
+    fuel: int
 
 
 class EnterCity(Action, WithDriver, WithCity):
@@ -43,5 +53,17 @@ class LeaveCity(Action, WithDriver):
         if self.driver.fuel >= self.driver.city.price_win:
             self.driver.sub_fuel(self.driver.city.price_win)
             self.driver.city = None
+            return True
+        return False
+
+
+class GiftFuel(Action, With2Drivers, WithFuelAmount):
+    def execute(self) -> bool:
+        if not self.driver.city or self.driver.city != self.other_driver.city:
+            return False
+        fuel = min(self.fuel, self.driver.fuel, self.other_driver.free_space)
+        if fuel > 0:
+            self.driver.sub_fuel(fuel)
+            self.other_driver.add_fuel(fuel)
             return True
         return False
