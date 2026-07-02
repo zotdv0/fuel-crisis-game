@@ -67,3 +67,18 @@ class GiftFuel(Action, With2Drivers, WithFuelAmount):
             self.other_driver.add_fuel(fuel)
             return True
         return False
+
+
+class FillUpCar(Action, WithDriver):
+    def execute(self) -> bool:
+        if not self.driver.city:
+            return False
+        if not self.driver.free_space:
+            return False
+        fuel = self.driver.city.station_capacity
+        fuel = int(self.driver.rand_value(fuel))
+        fuel = min(fuel, self.driver.free_space)
+        if fuel > 0:
+            self.driver.add_fuel(fuel)
+            return True
+        return False
