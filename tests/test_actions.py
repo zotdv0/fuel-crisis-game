@@ -1,6 +1,6 @@
 import unittest
 
-from app.actions import EnterCity, LeaveCity
+from app.actions import EnterCity, GiftFuel, LeaveCity
 from app.city import City
 from app.driver import Driver
 
@@ -16,6 +16,7 @@ class ActionsTest(unittest.TestCase):
         )
         self.driver = Driver(id=0, name="Test Driver")
         self.other_city = City(id=1, name="Other City")
+        self.other_driver = Driver(id=1, name="Other Driver")
 
     def test_driver_enters_city_ok(self) -> None:
         action = EnterCity(driver=self.driver, city=self.city)
@@ -58,6 +59,53 @@ class ActionsTest(unittest.TestCase):
         self.driver.city = None
         result = action.execute()
         self.assertFalse(result, "Driver tries leave second time")
+
+    def test_driver_gifts_fuel_ok(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.city).execute()
+        action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=4)
+        result = action.execute()
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 6, "First driver gives fuel")
+        self.assertEqual(self.other_driver.fuel, 14, "Second driver gets fuel")
+
+        action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=8)
+        result = action.execute()
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 0, "First driver gives all fuel")
+        self.assertEqual(self.other_driver.fuel, 20, "Second driver gets rest fuel")
+
+        self.driver.capacity = 4
+        action = GiftFuel(driver=self.other_driver, other_driver=self.driver, fuel=13)
+        result = action.execute()
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 4, "First driver gets full tank")
+        self.assertEqual(self.other_driver.fuel, 16, "Second driver gives as much fuel as it fits")
+
+
+    def test_driver_gifts_fuel_fail(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.other_city).execute()
+        action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=4)
+        result = action.execute()
+        self.assertFalse(result, "Different cities")
+
+        self.other_driver.city = None
+        EnterCity(driver=self.other_driver, city=self.city).execute()
+        action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=0)
+        result = action.execute()
+        self.assertFalse(result, "Zero amount of fuel")
+
+        self.driver.fuel = 0
+        action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=4)
+        result = action.execute()
+        self.assertFalse(result, "No fuel to gift")
+
+        self.driver.fuel = 10
+        self.other_driver.capacity = self.other_driver.fuel
+        action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=4)
+        result = action.execute()
+        self.assertFalse(result, "No free space to receive fuel")
 
 
 if __name__ == "__main__":
