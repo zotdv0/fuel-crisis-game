@@ -2,7 +2,15 @@ import unittest
 from collections.abc import Generator
 from typing import Any
 
-from app.actions import Action, EnterCity, FillUpCar, GiftFuel, LeaveCity, StealFuel
+from app.actions import (
+    Action,
+    Duel,
+    EnterCity,
+    FillUpCar,
+    GiftFuel,
+    LeaveCity,
+    StealFuel,
+)
 from app.city import City
 from app.driver import Driver
 
@@ -190,6 +198,37 @@ class ActionsTest(unittest.TestCase):
         result = any(repeat_action(action))
         self.assertFalse(result, "High protection force")
         self.city.protection_force = 1e-7
+
+    def test_duel_ok(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.city).execute()
+        action = Duel(driver=self.driver, other_driver=self.other_driver, fuel=4)
+        self.driver.luck = 999999
+        self.other_driver.luck = 1e-7
+        self.other_driver.capacity = self.city.init_fuel
+        result = any(repeat_action(action))
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 14, "Driver gets fuel")
+        self.assertEqual(self.other_driver.fuel, 6, "Other driver loses fuel")
+
+        self.other_driver.capacity = 6
+        self.driver.capacity = 17
+        result = any(repeat_action(action))
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 17, "Driver gets full tank")
+        self.assertEqual(self.other_driver.fuel, 3, "Other driver still has fuel")
+
+        self.driver.capacity = 50
+        action = Duel(driver=self.other_driver, other_driver=self.driver, fuel=2)
+        result = any(repeat_action(action))
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 19, "Driver gets fuel on defence")
+        self.assertEqual(self.other_driver.fuel, 1, "Other driver loses fuel on attack")
+
+        result = any(repeat_action(action))
+        self.assertTrue(result)
+        self.assertEqual(self.driver.fuel, 20, "Driver gets as much fuel as he can")
+        self.assertEqual(self.other_driver.fuel, 0, "Other driver loses all fuel")
 
 
 if __name__ == "__main__":
