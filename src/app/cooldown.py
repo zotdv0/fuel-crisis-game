@@ -1,3 +1,4 @@
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Self
 
@@ -65,4 +66,26 @@ class CoolDown:
 
     def __add__(self, other: float) -> Self:
         self.add_seconds(other)
+        return self
+
+
+@dataclass
+class CoolDownContainer:
+    cooldowns: dict[str, CoolDown] = field(default_factory=dict, init=False, repr=False)
+
+    def has_active_cooldown(self, scope: str) -> bool:
+        if scope in self.cooldowns:
+            if self.cooldowns[scope].is_expired():
+                del self.cooldowns[scope]
+                return False
+            return self.cooldowns[scope].is_active()
+        return False
+
+    def add_cooldown(self, scope: str, seconds: float | None) -> Self:
+        if seconds is None:
+            self.cooldowns[scope] = CoolDown()
+        elif self.has_active_cooldown(scope):
+            self.cooldowns[scope] += seconds
+        else:
+            self.cooldowns[scope] = CoolDown(int(seconds))
         return self
