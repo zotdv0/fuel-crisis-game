@@ -90,11 +90,11 @@ class StealFuel(Action, With2Drivers):
             return False
         if not self.driver.free_space:
             return False
-        defend = self.other_driver.city.protection_force
+        defend = self.other_driver.city.protection_force if self.other_driver.city else 0
         defend = self.other_driver.rand_value(defend)
         if defend >= 1.0:
             return False
-        fuel = self.driver.city.steal_capacity
+        fuel = self.driver.city.steal_capacity if self.driver.city else 0
         fuel = int(self.driver.rand_value(fuel))
         fuel = min(fuel, self.driver.free_space, self.other_driver.fuel)
         if fuel > 0:
