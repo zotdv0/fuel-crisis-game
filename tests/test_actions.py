@@ -6,6 +6,7 @@ from app.actions import (
     Action,
     Duel,
     EnterCity,
+    ExpandTank,
     FillUpCar,
     GiftFuel,
     LeaveCity,
@@ -26,6 +27,8 @@ class ActionsTest(unittest.TestCase):
             name="Test City",
             init_fuel=10,
             init_capacity=150,
+            canister_capacity=10,
+            canister_price=20,
             price_win=100,
             steal_capacity=20,
             protection_force=0.25,
@@ -75,6 +78,25 @@ class ActionsTest(unittest.TestCase):
         self.driver.city = None
         result = action.execute()
         self.assertFalse(result, "Driver tries leave second time")
+
+    def test_driver_expands_tank_ok(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        self.driver.fuel = 25
+        action = ExpandTank(driver=self.driver)
+        result = action.execute()
+        self.assertTrue(result)
+        self.assertEqual(self.driver.capacity, 160, "Fuel capacity increased")
+        self.assertEqual(self.driver.fuel, 5, "Fuel level decreased")
+
+    def test_driver_expands_tank_fail(self) -> None:
+        action = ExpandTank(driver=self.driver)
+        result = action.execute()
+        self.assertFalse(result, "Driver is not in the city")
+        EnterCity(driver=self.driver, city=self.city).execute()
+        result = action.execute()
+        self.assertFalse(result, "Not enough fuel to pay")
+        self.assertEqual(self.driver.fuel, self.city.init_fuel, "Fuel not changed")
+        self.assertEqual(self.driver.capacity, self.city.init_capacity, "Capacity not changed")
 
     def test_driver_gifts_fuel_ok(self) -> None:
         EnterCity(driver=self.driver, city=self.city).execute()
