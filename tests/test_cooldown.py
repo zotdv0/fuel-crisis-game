@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from freezegun import freeze_time
 
-from app.cooldown import CoolDown
+from app.cooldown import CoolDown, CoolDownContainer
 
 
 class CoolDownTest(unittest.TestCase):
@@ -93,6 +93,61 @@ class CoolDownTest(unittest.TestCase):
     def test_cooldown_add(self) -> None:
         self.cooldown += 20
         self.assertEqual(self.cooldown.duration, 3620)
+
+
+class CoolDownContainerTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.freeze_time = freeze_time("2026-01-01")
+        self.time_frozen = self.freeze_time.start()
+        self.now = self.freeze_time.time_to_freeze
+        self.container = CoolDownContainer()
+
+    def tearDown(self) -> None:
+        self.freeze_time.stop()
+
+    def add_cooldowns(self) -> None:
+        self.container.add_cooldown("first", 10)
+        self.container.add_cooldown("second", 20)
+        self.container.add_cooldown("inf", None)
+
+    def test_empty(self) -> None:
+        self.assertFalse(self.container.cooldowns, "Empty dict at start")
+        self.assertFalse(self.container.has_active_cooldown("nothing"), "Nothing found")
+
+    def test_add_empty(self) -> None:
+        self.add_cooldowns()
+        self.assertEqual(len(self.container.cooldowns), 3, "All cooldowns created")
+        self.assertTrue(self.container.has_active_cooldown("first"), "Cooldown found")
+        self.assertTrue(self.container.has_active_cooldown("inf"), "Infinite found")
+
+    def test_add_cooldown(self) -> None:
+        self.add_cooldowns()
+        self.container.add_cooldown("second", 30)
+        self.container.add_cooldown("inf", 10)
+        self.assertEqual(len(self.container.cooldowns), 3, "All cooldowns created")
+        self.assertTrue(self.container.has_active_cooldown("first"), "Cooldown found")
+        self.assertTrue(self.container.has_active_cooldown("inf"), "Infinite found")
+
+    def test_expires(self) -> None:
+        self.add_cooldowns()
+        self.time_frozen.tick(15)
+        self.assertEqual(len(self.container.cooldowns), 3, "Still 3 elements")
+        self.assertFalse(
+            self.container.has_active_cooldown("first"), "Cooldown expired"
+        )
+        self.assertEqual(len(self.container.cooldowns), 2, "Now 2 elements")
+
+    def test_add_after_expired(self) -> None:
+        self.add_cooldowns()
+        self.time_frozen.tick(15)
+        self.container.add_cooldown("first", 40)
+        self.container.add_cooldown("second", None)
+        self.time_frozen.tick(30)
+        self.assertEqual(len(self.container.cooldowns), 3, "Still 3 elements")
+        self.assertTrue(
+            self.container.has_active_cooldown("first"), "Cooldown recreated"
+        )
+        self.assertTrue(self.container.has_active_cooldown("second"), "Now infinite")
 
 
 if __name__ == "__main__":
