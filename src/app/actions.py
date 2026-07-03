@@ -110,12 +110,9 @@ class Duel(Action, With2Drivers, WithFuelAmount):
             return False
         attack = self.driver.rand_value()
         defend = self.other_driver.rand_value()
-        if attack >= defend:
-            winner = self.driver
-            loser = self.other_driver
-        else:
-            winner = self.other_driver
-            loser = self.driver
+        success = attack >= defend
+        winner = self.driver if success else self.other_driver
+        loser = self.other_driver if success else self.driver
         fuel = min(self.fuel, winner.free_space, loser.fuel)
         if fuel > 0:
             loser.sub_fuel(fuel)
