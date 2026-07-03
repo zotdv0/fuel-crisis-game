@@ -147,6 +147,44 @@ class ActionsTest(unittest.TestCase):
         )
         self.assertGreater(self.driver.fuel, self.city.init_fuel, "Attacker gets fuel")
 
+    def test_steal_fuel_fail(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.other_city).execute()
+        self.city.protection_force = 1e-7
+        self.city.steal_capacity = 999999
+        self.driver.luck = 999999
+        action = StealFuel(driver=self.driver, other_driver=self.other_driver)
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "Different cities")
+        self.other_driver.city = None
+        EnterCity(driver=self.other_driver, city=self.other_city).execute()
+
+        self.driver.fuel = self.driver.capacity
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "No free space")
+        self.driver.fuel = 10
+
+        self.other_driver.fuel = 0
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "Other driver has no fuel")
+        self.other_driver.fuel = 10
+
+        self.city.steal_capacity = 20
+        self.driver.luck = 1e-7
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "Bad luck")
+        self.driver.luck = 999999
+
+        self.city.steal_capacity = 0
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "Unable to steal")
+        self.city.steal_capacity = 999999
+
+        self.city.protection_force = 999999
+        result = any(action.execute() for _ in range(100))
+        self.assertFalse(result, "High protection force")
+        self.city.protection_force = 1e-7
+
 
 if __name__ == "__main__":
     unittest.main()
