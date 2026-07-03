@@ -230,6 +230,29 @@ class ActionsTest(unittest.TestCase):
         self.assertEqual(self.driver.fuel, 20, "Driver gets as much fuel as he can")
         self.assertEqual(self.other_driver.fuel, 0, "Other driver loses all fuel")
 
+    def test_duel_fail(self) -> None:
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.other_city).execute()
+        action = Duel(driver=self.driver, other_driver=self.other_driver, fuel=4)
+        result = any(repeat_action(action))
+        self.assertFalse(result, "Different cities")
+
+        action = Duel(driver=self.driver, other_driver=self.other_driver, fuel=0)
+        result = any(repeat_action(action))
+        self.assertFalse(result, "Nothing to bet")
+
+        action = Duel(driver=self.driver, other_driver=self.other_driver, fuel=3)
+        self.driver.capacity = self.driver.fuel
+        self.driver.luck = 999999
+        self.other_driver.luck = 1e-7
+        result = any(repeat_action(action))
+        self.assertFalse(result, "No free space")
+
+        self.driver.luck = 1e-7
+        self.other_driver.luck = 999999
+        result = any(repeat_action(action))
+        self.assertFalse(result, "Nothing to lose")
+
 
 if __name__ == "__main__":
     unittest.main()
