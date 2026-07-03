@@ -102,3 +102,23 @@ class StealFuel(Action, With2Drivers):
             self.driver.add_fuel(fuel)
             return True
         return False
+
+
+class Duel(Action, With2Drivers, WithFuelAmount):
+    def execute(self) -> bool:
+        if not self.driver.city or self.driver.city != self.other_driver.city:
+            return False
+        attack = self.driver.rand_value()
+        defend = self.other_driver.rand_value()
+        if attack >= defend:
+            winner = self.driver
+            loser = self.other_driver
+        else:
+            winner = self.other_driver
+            loser = self.driver
+        fuel = min(self.fuel, winner.free_space, loser.fuel)
+        if fuel > 0:
+            loser.sub_fuel(fuel)
+            winner.add_fuel(fuel)
+            return True
+        return False
