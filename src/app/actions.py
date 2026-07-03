@@ -57,6 +57,17 @@ class LeaveCity(Action, WithDriver):
         return False
 
 
+class ExpandTank(Action, WithDriver):
+    def execute(self) -> bool:
+        if not self.driver.city:
+            return False
+        if self.driver.fuel >= self.driver.city.canister_price:
+            self.driver.sub_fuel(self.driver.city.canister_price)
+            self.driver.inc_capacity(self.driver.city.canister_capacity)
+            return True
+        return False
+
+
 class GiftFuel(Action, With2Drivers, WithFuelAmount):
     def execute(self) -> bool:
         if not self.driver.city or self.driver.city != self.other_driver.city:
@@ -90,7 +101,9 @@ class StealFuel(Action, With2Drivers):
             return False
         if not self.driver.free_space:
             return False
-        defend = self.other_driver.city.protection_force if self.other_driver.city else 0
+        defend = (
+            self.other_driver.city.protection_force if self.other_driver.city else 0
+        )
         defend = self.other_driver.rand_value(defend)
         if defend >= 1.0:
             return False
