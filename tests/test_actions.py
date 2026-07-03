@@ -1,8 +1,14 @@
 import unittest
+from collections.abc import Generator
+from typing import Any
 
-from app.actions import EnterCity, FillUpCar, GiftFuel, LeaveCity, StealFuel
+from app.actions import Action, EnterCity, FillUpCar, GiftFuel, LeaveCity, StealFuel
 from app.city import City
 from app.driver import Driver
+
+
+def repeat_action(action: Action, n: int = 100) -> Generator[bool, Any]:
+    yield from (action.execute() for _ in range(n))
 
 
 class ActionsTest(unittest.TestCase):
@@ -115,7 +121,7 @@ class ActionsTest(unittest.TestCase):
         self.city.station_capacity = 999999
         self.driver.luck = 999999
         action = FillUpCar(driver=self.driver)
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertTrue(result)
         self.assertGreater(
             self.driver.fuel, self.city.init_fuel, "Fuel level increased"
@@ -125,12 +131,12 @@ class ActionsTest(unittest.TestCase):
         EnterCity(driver=self.driver, city=self.city).execute()
         self.city.station_capacity = 0
         action = FillUpCar(driver=self.driver)
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "No fuel on station")
 
         self.city.station_capacity = 10
         self.driver.luck = 1e-7
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "Bad luck")
 
     def test_steal_fuel_ok(self) -> None:
@@ -140,7 +146,7 @@ class ActionsTest(unittest.TestCase):
         self.city.steal_capacity = 999999
         self.driver.luck = 999999
         action = StealFuel(driver=self.driver, other_driver=self.other_driver)
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertTrue(result)
         self.assertLess(
             self.other_driver.fuel, self.city.init_fuel, "Victim loses fuel"
@@ -154,34 +160,34 @@ class ActionsTest(unittest.TestCase):
         self.city.steal_capacity = 999999
         self.driver.luck = 999999
         action = StealFuel(driver=self.driver, other_driver=self.other_driver)
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "Different cities")
         self.other_driver.city = None
         EnterCity(driver=self.other_driver, city=self.other_city).execute()
 
         self.driver.fuel = self.driver.capacity
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "No free space")
         self.driver.fuel = 10
 
         self.other_driver.fuel = 0
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "Other driver has no fuel")
         self.other_driver.fuel = 10
 
         self.city.steal_capacity = 20
         self.driver.luck = 1e-7
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "Bad luck")
         self.driver.luck = 999999
 
         self.city.steal_capacity = 0
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "Unable to steal")
         self.city.steal_capacity = 999999
 
         self.city.protection_force = 999999
-        result = any(action.execute() for _ in range(100))
+        result = any(repeat_action(action))
         self.assertFalse(result, "High protection force")
         self.city.protection_force = 1e-7
 
