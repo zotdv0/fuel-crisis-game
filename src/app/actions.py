@@ -12,8 +12,20 @@ class Action(ABC):
         dataclass(cls)
 
     @abstractmethod
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         pass
+
+    def _check(self) -> bool:
+        return True
+
+    def _after(self, result: bool) -> bool:
+        return result
+
+    def execute(self) -> bool:
+        result = False
+        if self._check():
+            result = self._execute()
+        return self._after(result)
 
 
 @dataclass(kw_only=True)
@@ -37,7 +49,7 @@ class WithFuelAmount:
 
 
 class EnterCity(Action, WithDriver, WithCity):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city:
             self.driver.city = self.city
             self.driver.capacity = self.city.init_capacity
@@ -47,7 +59,7 @@ class EnterCity(Action, WithDriver, WithCity):
 
 
 class LeaveCity(Action, WithDriver):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city:
             return False
         if self.driver.fuel >= self.driver.city.price_win:
@@ -58,7 +70,7 @@ class LeaveCity(Action, WithDriver):
 
 
 class ExpandTank(Action, WithDriver):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city:
             return False
         if self.driver.fuel >= self.driver.city.canister_price:
@@ -69,7 +81,7 @@ class ExpandTank(Action, WithDriver):
 
 
 class GiftFuel(Action, With2Drivers, WithFuelAmount):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city or self.driver.city != self.other_driver.city:
             return False
         fuel = min(self.fuel, self.driver.fuel, self.other_driver.free_space)
@@ -81,7 +93,7 @@ class GiftFuel(Action, With2Drivers, WithFuelAmount):
 
 
 class FillUpCar(Action, WithDriver):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city:
             return False
         if not self.driver.free_space:
@@ -96,7 +108,7 @@ class FillUpCar(Action, WithDriver):
 
 
 class StealFuel(Action, With2Drivers):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city or self.driver.city != self.other_driver.city:
             return False
         if not self.driver.free_space:
@@ -118,7 +130,7 @@ class StealFuel(Action, With2Drivers):
 
 
 class Duel(Action, With2Drivers, WithFuelAmount):
-    def execute(self) -> bool:
+    def _execute(self) -> bool:
         if not self.driver.city or self.driver.city != self.other_driver.city:
             return False
         attack = self.driver.rand_value()
