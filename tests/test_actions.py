@@ -20,7 +20,7 @@ def repeat_action(action: Action, n: int = 100) -> Generator[bool, Any]:
     yield from (action.execute() for _ in range(n))
 
 
-class ActionsTest(unittest.TestCase):
+class ExactActionsTest(unittest.TestCase):
     def setUp(self) -> None:
         self.city = City(
             id=0,
@@ -96,7 +96,9 @@ class ActionsTest(unittest.TestCase):
         result = action.execute()
         self.assertFalse(result, "Not enough fuel to pay")
         self.assertEqual(self.driver.fuel, self.city.init_fuel, "Fuel not changed")
-        self.assertEqual(self.driver.capacity, self.city.init_capacity, "Capacity not changed")
+        self.assertEqual(
+            self.driver.capacity, self.city.init_capacity, "Capacity not changed"
+        )
 
     def test_driver_gifts_fuel_ok(self) -> None:
         EnterCity(driver=self.driver, city=self.city).execute()
@@ -145,6 +147,24 @@ class ActionsTest(unittest.TestCase):
         action = GiftFuel(driver=self.driver, other_driver=self.other_driver, fuel=4)
         result = action.execute()
         self.assertFalse(result, "No free space to receive fuel")
+
+
+class ProbabilityActionsTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.city = City(
+            id=0,
+            name="Test City",
+            init_fuel=10,
+            init_capacity=150,
+            canister_capacity=10,
+            canister_price=20,
+            price_win=100,
+            steal_capacity=20,
+            protection_force=0.25,
+        )
+        self.driver = Driver(id=0, name="Test Driver")
+        self.other_city = City(id=1, name="Other City")
+        self.other_driver = Driver(id=1, name="Other Driver")
 
     def test_fill_up_car_ok(self) -> None:
         EnterCity(driver=self.driver, city=self.city).execute()
