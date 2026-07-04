@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.city import City
+from app.cooldown import CoolDownContainer
 from app.driver import Driver
+from app.utils import to_snake_case
 
 
 class Action(ABC):
@@ -28,9 +30,44 @@ class Action(ABC):
         return self._after(result)
 
 
+class HasCoolDownContainer(ABC):
+    @classmethod
+    def cooldown_key(cls) -> str:
+        return to_snake_case(cls.__name__)
+
+    @abstractmethod
+    def cooldown_container(self) -> CoolDownContainer:
+        pass
+
+    def cooldown_duration(self, **kwargs: dict[str, Any]) -> int:
+        return 0
+
+
+class ActionWithCoolDown(Action, HasCoolDownContainer, ABC):
+    def _check(self) -> bool:
+        if not super()._check():
+            return False
+        key = self.cooldown_key()
+        container = self.cooldown_container()
+        return not container.has_active_cooldown(key)
+
+    def _after(self, result: bool) -> bool:
+        result = super()._after(result)
+        if not result:
+            return False
+        key = self.cooldown_key()
+        container = self.cooldown_container()
+        duration = self.cooldown_duration()
+        container.add_cooldown(key, duration)
+        return True
+
+
 @dataclass(kw_only=True)
-class WithDriver:
+class WithDriver(HasCoolDownContainer, ABC):
     driver: Driver
+
+    def cooldown_container(self) -> CoolDownContainer:
+        return self.driver
 
 
 @dataclass(kw_only=True)
@@ -92,7 +129,7 @@ class GiftFuel(Action, With2Drivers, WithFuelAmount):
         return False
 
 
-class FillUpCar(Action, WithDriver):
+class FillUpCar(ActionWithCoolDown, WithDriver):
     def _execute(self) -> bool:
         if not self.driver.city:
             return False
@@ -107,7 +144,7 @@ class FillUpCar(Action, WithDriver):
         return False
 
 
-class StealFuel(Action, With2Drivers):
+class StealFuel(ActionWithCoolDown, With2Drivers):
     def _execute(self) -> bool:
         if not self.driver.city or self.driver.city != self.other_driver.city:
             return False
@@ -129,7 +166,7 @@ class StealFuel(Action, With2Drivers):
         return False
 
 
-class Duel(Action, With2Drivers, WithFuelAmount):
+class Duel(ActionWithCoolDown, With2Drivers, WithFuelAmount):
     def _execute(self) -> bool:
         if not self.driver.city or self.driver.city != self.other_driver.city:
             return False
