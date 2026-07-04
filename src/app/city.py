@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 
+from app.cooldown import CoolDownContainer
+
 
 @dataclass(kw_only=True)
-class City:
+class City(CoolDownContainer):
     id: int
     name: str
 
