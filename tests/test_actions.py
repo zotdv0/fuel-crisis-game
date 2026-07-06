@@ -317,6 +317,7 @@ class CoolDownActionsTest(unittest.TestCase):
                 "fill_up_car": 3600,
                 "steal_fuel": 300,
                 "duel": 600,
+                "expand_tank": 10800,
             },
         )
         self.driver = Driver(id=0, name="Test Driver")
@@ -327,6 +328,7 @@ class CoolDownActionsTest(unittest.TestCase):
             FillUpCar(driver=self.driver),
             StealFuel(driver=self.driver, other_driver=self.other_driver),
             Duel(driver=self.driver, other_driver=self.other_driver, fuel=5),
+            ExpandTank(driver=self.driver),
         ]
         self.driver.luck = 1.0
         self.other_driver.luck = 0.0
@@ -368,6 +370,8 @@ class CoolDownActionsTest(unittest.TestCase):
     def test_apply_on_bad_luck(self) -> None:
         for action in self.actions:
             cooldown = action.cooldown_key()
+            if cooldown == "expand_tank":
+                continue
             with self.subTest("Bad luck", cooldown=cooldown):
                 action.driver = self.other_driver
                 action.other_driver = self.driver
