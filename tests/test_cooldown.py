@@ -149,6 +149,17 @@ class CoolDownContainerTest(unittest.TestCase):
         )
         self.assertTrue(self.container.has_active_cooldown("second"), "Now infinite")
 
+    def test_zero_seconds(self) -> None:
+        self.container.add_cooldown("zero", 0)
+        self.assertEqual(len(self.container.cooldowns), 0, "Doesn't add cooldown")
+        self.container.add_cooldown("first", 5)
+        self.time_frozen.tick(5)
+        self.assertEqual(len(self.container.cooldowns), 1, "Expired cooldown stays")
+        self.container.add_cooldown("first", 0)
+        self.assertEqual(
+            len(self.container.cooldowns), 0, "Adding 0-secs cooldown removes expired"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
