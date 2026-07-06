@@ -1,8 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from app.cooldown import CoolDownContainer
 
 
 @dataclass(kw_only=True)
-class City:
+class City(CoolDownContainer):
     id: int
     name: str
 
@@ -13,4 +15,5 @@ class City:
     canister_price: int = 0
     steal_capacity: int = 0
     protection_force: float = 0.0
+    init_cooldown_durations: dict[str, int] = field(default_factory=dict)
     price_win: int = 0

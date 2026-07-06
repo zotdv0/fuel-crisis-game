@@ -2,6 +2,8 @@ import unittest
 from collections.abc import Generator
 from typing import Any
 
+from freezegun import freeze_time
+
 from app.actions import (
     Action,
     Duel,
@@ -182,12 +184,12 @@ class ProbabilityActionsTest(unittest.TestCase):
         self.city.station_capacity = 0
         action = FillUpCar(driver=self.driver)
         result = any(repeat_action(action))
-        self.assertFalse(result, "No fuel on station")
+        self.assertEqual(self.driver.fuel, self.city.init_fuel, "No fuel on station")
 
         self.city.station_capacity = 10
         self.driver.luck = 1e-7
         result = any(repeat_action(action))
-        self.assertFalse(result, "Bad luck")
+        self.assertEqual(self.driver.fuel, self.city.init_fuel, "Bad luck")
 
     def test_steal_fuel_ok(self) -> None:
         EnterCity(driver=self.driver, city=self.city).execute()
@@ -294,6 +296,87 @@ class ProbabilityActionsTest(unittest.TestCase):
         self.other_driver.luck = 999999
         result = any(repeat_action(action))
         self.assertFalse(result, "Nothing to lose")
+
+
+class CoolDownActionsTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.freeze_time = freeze_time("2026-01-01")
+        self.time_frozen = self.freeze_time.start()
+        self.city = City(
+            id=0,
+            name="Test City",
+            init_fuel=20,
+            init_capacity=150,
+            station_capacity=20,
+            canister_capacity=10,
+            canister_price=20,
+            price_win=100,
+            steal_capacity=10,
+            protection_force=0.0,
+            init_cooldown_durations={
+                "fill_up_car": 3600,
+                "steal_fuel": 300,
+                "duel": 600,
+                "expand_tank": 10800,
+            },
+        )
+        self.driver = Driver(id=0, name="Test Driver")
+        self.other_driver = Driver(id=1, name="Other Driver")
+        EnterCity(driver=self.driver, city=self.city).execute()
+        EnterCity(driver=self.other_driver, city=self.city).execute()
+        self.actions = [
+            FillUpCar(driver=self.driver),
+            StealFuel(driver=self.driver, other_driver=self.other_driver),
+            Duel(driver=self.driver, other_driver=self.other_driver, fuel=5),
+            ExpandTank(driver=self.driver),
+        ]
+        self.driver.luck = 1.0
+        self.other_driver.luck = 0.0
+
+    def tearDown(self) -> None:
+        self.freeze_time.stop()
+
+    def test_initial(self) -> None:
+        for cooldown in self.city.init_cooldown_durations:
+            with self.subTest("Initial", cooldown=cooldown):
+                self.assertFalse(self.driver.has_active_cooldown(cooldown))
+
+    def test_apply(self) -> None:
+        for action in self.actions:
+            cooldown = action.cooldown_key()
+            with self.subTest("Apply", cooldown=cooldown):
+                action.execute()
+                self.assertTrue(self.driver.has_active_cooldown(cooldown))
+
+    def test_block(self) -> None:
+        for action in self.actions:
+            cooldown = action.cooldown_key()
+            with self.subTest("Block", cooldown=cooldown):
+                action.execute()
+                result = action.execute()
+                self.assertFalse(result, "Action blocked")
+                self.assertTrue(self.driver.has_active_cooldown(cooldown))
+
+    def test_release_on_timeout(self) -> None:
+        for action in self.actions:
+            cooldown = action.cooldown_key()
+            duration = self.city.init_cooldown_durations.get(cooldown, 0)
+            with self.subTest("Release", cooldown=cooldown, duration=duration):
+                result = action.execute()
+                self.assertTrue(result)
+                self.time_frozen.tick(duration)
+                self.assertFalse(self.driver.has_active_cooldown(cooldown))
+
+    def test_apply_on_bad_luck(self) -> None:
+        for action in self.actions:
+            cooldown = action.cooldown_key()
+            if cooldown == "expand_tank":
+                continue
+            with self.subTest("Bad luck", cooldown=cooldown):
+                action.driver = self.other_driver
+                action.other_driver = self.driver
+                action.execute()
+                self.assertTrue(self.other_driver.has_active_cooldown(cooldown))
 
 
 if __name__ == "__main__":

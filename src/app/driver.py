@@ -3,10 +3,11 @@ from random import uniform
 from typing import Self
 
 from app.city import City
+from app.cooldown import CoolDownContainer
 
 
 @dataclass(kw_only=True)
-class Driver:
+class Driver(CoolDownContainer):
     id: int = 0
     name: str = ""
     slug: str = ""
