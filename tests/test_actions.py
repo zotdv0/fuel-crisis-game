@@ -184,12 +184,12 @@ class ProbabilityActionsTest(unittest.TestCase):
         self.city.station_capacity = 0
         action = FillUpCar(driver=self.driver)
         result = any(repeat_action(action))
-        self.assertFalse(result, "No fuel on station")
+        self.assertEqual(self.driver.fuel, self.city.init_fuel, "No fuel on station")
 
         self.city.station_capacity = 10
         self.driver.luck = 1e-7
         result = any(repeat_action(action))
-        self.assertFalse(result, "Bad luck")
+        self.assertEqual(self.driver.fuel, self.city.init_fuel, "Bad luck")
 
     def test_steal_fuel_ok(self) -> None:
         EnterCity(driver=self.driver, city=self.city).execute()
@@ -360,10 +360,9 @@ class CoolDownActionsTest(unittest.TestCase):
             cooldown = action.cooldown_key()
             duration = self.city.init_cooldown_durations.get(cooldown, 0)
             with self.subTest("Release", cooldown=cooldown, duration=duration):
-                action.execute()
-                self.time_frozen.tick(duration)
                 result = action.execute()
                 self.assertTrue(result)
+                self.time_frozen.tick(duration)
                 self.assertFalse(self.driver.has_active_cooldown(cooldown))
 
 
