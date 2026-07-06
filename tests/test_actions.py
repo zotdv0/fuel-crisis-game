@@ -365,6 +365,15 @@ class CoolDownActionsTest(unittest.TestCase):
                 self.time_frozen.tick(duration)
                 self.assertFalse(self.driver.has_active_cooldown(cooldown))
 
+    def test_apply_on_bad_luck(self) -> None:
+        for action in self.actions:
+            cooldown = action.cooldown_key()
+            with self.subTest("Bad luck", cooldown=cooldown):
+                action.driver = self.other_driver
+                action.other_driver = self.driver
+                action.execute()
+                self.assertTrue(self.other_driver.has_active_cooldown(cooldown))
+
 
 if __name__ == "__main__":
     unittest.main()
