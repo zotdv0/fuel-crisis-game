@@ -157,19 +157,17 @@ class StealFuel(ActionWithCoolDown, With2Drivers):
         if not self.driver.free_space:
             return False
         defend = (
-            self.other_driver.city.protection_force if self.other_driver.city else 0
+            self.other_driver.city.protection_force if self.other_driver.city else 1.0
         )
         defend = self.other_driver.rand_value(defend)
         if defend >= 1.0:
-            return False
+            return True
         fuel = self.driver.city.steal_capacity if self.driver.city else 0
         fuel = int(self.driver.rand_value(fuel))
         fuel = min(fuel, self.driver.free_space, self.other_driver.fuel)
-        if fuel > 0:
-            self.other_driver.sub_fuel(fuel)
-            self.driver.add_fuel(fuel)
-            return True
-        return False
+        self.other_driver.sub_fuel(fuel)
+        self.driver.add_fuel(fuel)
+        return True
 
 
 class Duel(ActionWithCoolDown, With2Drivers, WithFuelAmount):
