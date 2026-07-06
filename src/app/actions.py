@@ -114,7 +114,7 @@ class LeaveCity(Action, WithDriver):
         return False
 
 
-class ExpandTank(Action, WithDriver):
+class ExpandTank(ActionWithCoolDown, WithDriver):
     def _execute(self) -> bool:
         if not self.driver.city:
             return False
