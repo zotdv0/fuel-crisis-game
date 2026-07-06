@@ -1,6 +1,6 @@
 [project]
 name = "fuel-crisis-game"
-version = "0.1.0"
+version = "0.1.1"
 description = "Fill up your tank and get out of town!"
 readme = "README.md"
 requires-python = ">=3.14"
