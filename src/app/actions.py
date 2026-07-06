@@ -69,6 +69,14 @@ class WithDriver(HasCoolDownContainer, ABC):
     def cooldown_container(self) -> CoolDownContainer:
         return self.driver
 
+    def cooldown_duration(self, **kwargs: dict[str, Any]) -> int:
+        city = self.driver.city
+        if city is None:
+            return 0
+        key = self.cooldown_key()
+        duration = self.driver.city.init_cooldown_durations.get(key, 0)
+        return duration
+
 
 @dataclass(kw_only=True)
 class With2Drivers(WithDriver):
