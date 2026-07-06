@@ -146,10 +146,8 @@ class FillUpCar(ActionWithCoolDown, WithDriver):
         fuel = self.driver.city.station_capacity
         fuel = int(self.driver.rand_value(fuel))
         fuel = min(fuel, self.driver.free_space)
-        if fuel > 0:
-            self.driver.add_fuel(fuel)
-            return True
-        return False
+        self.driver.add_fuel(fuel)
+        return True
 
 
 class StealFuel(ActionWithCoolDown, With2Drivers):
