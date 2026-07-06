@@ -180,8 +180,6 @@ class Duel(ActionWithCoolDown, With2Drivers, WithFuelAmount):
         winner = self.driver if success else self.other_driver
         loser = self.other_driver if success else self.driver
         fuel = min(self.fuel, winner.free_space, loser.fuel)
-        if fuel > 0:
-            loser.sub_fuel(fuel)
-            winner.add_fuel(fuel)
-            return True
-        return False
+        loser.sub_fuel(fuel)
+        winner.add_fuel(fuel)
+        return True
