@@ -85,7 +85,8 @@ class CoolDownContainer:
         if seconds is None:
             self.cooldowns[scope] = CoolDown()
         elif self.has_active_cooldown(scope):
-            self.cooldowns[scope] += seconds
-        else:
+            if seconds > 0:
+                self.cooldowns[scope] += seconds
+        elif seconds > 0:
             self.cooldowns[scope] = CoolDown(int(seconds))
         return self
