@@ -13,7 +13,7 @@ services:
     ports:
       - "${LOCAL_DB_PORT:-5432}:5432"
     volumes:
-      - pg_local_data:/var/lib/postgresql/data
+      - pg_local:/var/lib/postgresql
       - ./db/init-local:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
@@ -35,7 +35,7 @@ services:
     ports:
       - "${PROD_DB_PORT:-5432}:5432"
     volumes:
-      - pg_prod_data:/var/lib/postgresql/data
+      - pg_prod:/var/lib/postgresql
       - ./db/init-prod:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
@@ -45,5 +45,5 @@ services:
 
 
 volumes:
-  pg_local_data:
-  pg_prod_data:
+  pg_local:
+  pg_prod:
