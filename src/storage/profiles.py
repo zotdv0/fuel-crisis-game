@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Literal
 
-from settings import Settings, get_settings
+from src.settings import Settings, get_settings
 
 
 class DBProfile(ABC):
