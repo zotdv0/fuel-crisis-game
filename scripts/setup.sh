@@ -20,4 +20,10 @@ until docker compose exec -T postgres-local pg_isready -U "$LOCAL_ADMIN_USER" >/
   sleep 1
 done
 
+echo "Applying Alembic migrations to DEV..."
+ALEMBIC_TARGET=dev alembic upgrade head
+
+echo "Applying Alembic migrations to TEST..."
+ALEMBIC_TARGET=test alembic upgrade head
+
 echo "Done. dev_user -> $DEV_DB_NAME, test_user -> $TEST_DB_NAME on localhost:$LOCAL_DB_PORT"
