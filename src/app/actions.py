@@ -107,8 +107,8 @@ class LeaveCity(Action, WithDriver):
     def _execute(self) -> bool:
         if not self.driver.city:
             return False
-        if self.driver.fuel >= self.driver.city.price_win:
-            self.driver.sub_fuel(self.driver.city.price_win)
+        if self.driver.fuel >= self.driver.city.win_price:
+            self.driver.sub_fuel(self.driver.city.win_price)
             self.driver.city = None
             return True
         return False

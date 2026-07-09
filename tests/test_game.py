@@ -19,7 +19,7 @@ class GameTest(unittest.TestCase):
             station_capacity=20,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
         )
         self.driver = Driver(
             id=0,
@@ -33,11 +33,11 @@ class GameTest(unittest.TestCase):
         EnterCity(driver=self.driver, city=self.city).execute()
 
         for i in range(100):
-            if self.driver.fuel >= self.city.price_win:
+            if self.driver.fuel >= self.city.win_price:
                 break
 
             if (
-                self.driver.capacity < self.city.price_win
+                self.driver.capacity < self.city.win_price
                 and self.driver.fuel >= self.city.canister_price
             ):
                 with self.subTest("Buy canister", step=i, fuel=self.driver.fuel):
@@ -62,11 +62,11 @@ class GameTest(unittest.TestCase):
         EnterCity(driver=self.driver, city=self.city).execute()
 
         for i in range(500):
-            if self.driver.fuel >= self.city.price_win:
+            if self.driver.fuel >= self.city.win_price:
                 break
 
             if (
-                self.driver.capacity < self.city.price_win
+                self.driver.capacity < self.city.win_price
                 and self.driver.fuel >= self.city.canister_price
                 and not self.driver.has_active_cooldown("expand_tank")
             ):

@@ -31,7 +31,7 @@ class ExactActionsTest(unittest.TestCase):
             init_capacity=150,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
             steal_capacity=20,
             protection_force=0.25,
         )
@@ -160,7 +160,7 @@ class ProbabilityActionsTest(unittest.TestCase):
             init_capacity=150,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
             steal_capacity=20,
             protection_force=0.25,
         )
@@ -310,7 +310,7 @@ class CoolDownActionsTest(unittest.TestCase):
             station_capacity=20,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
             steal_capacity=10,
             protection_force=0.0,
             init_cooldown_durations={
