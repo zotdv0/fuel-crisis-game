@@ -19,7 +19,7 @@ dependencies = [
 dev = [
     "freezegun>=1.5.5",
     "pytest>=9.1.1",
-    "ruff>=0.15.20",
+    "ruff>=0.15.21",
     "ty>=0.0.57",
 ]
 
@@ -33,6 +33,18 @@ possibly-unresolved-reference = "warn"
 [tool.ruff.lint]
 extend-select = ["ANN", "PYI"]
 preview = true
+
+[tool.pytest]
+strict_config = true
+minversion = "9.1"
+addopts = ["-ra"]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+max_warnings = "50"
+filterwarnings = [
+    "always",
+    "ignore:Support for class-based `config` is deprecated:DeprecationWarning:sqlmodel",
+]
 
 [tool.alembic]
 script_location = "%(here)s/alembic"
