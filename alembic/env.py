@@ -5,7 +5,10 @@ from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
 from alembic import context
-from src.storage import get_db_target
+from src.storage import (
+    get_db_target,
+    models,  # noqa: F401
+)
 
 config = context.config
 
