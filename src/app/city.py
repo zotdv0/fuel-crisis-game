@@ -5,8 +5,8 @@ from app.cooldown import CoolDownContainer
 
 @dataclass(kw_only=True)
 class City(CoolDownContainer):
-    id: int
-    name: str
+    id: int = 0
+    name: str = ""
 
     win_price: int = 0
     init_fuel: int = 0
