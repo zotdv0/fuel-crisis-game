@@ -4,6 +4,9 @@ from typing import Any, ClassVar, Protocol, cast
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.city import City
+from storage.models import CityModel
+
 
 class DataclassInstance(Protocol):
     __dataclass_fields__: ClassVar[dict[str, Any]]
@@ -54,3 +57,8 @@ class Repository[DataT: DataclassInstance, ModelT: SQLModel]:
             await self._session.flush((model,))
             return True
         return False
+
+
+class CityRepository(Repository[City, CityModel]):
+    data_cls = City
+    model_cls = CityModel
