@@ -21,9 +21,12 @@ setattr(
 )
 # --- end guard ---
 
-from sqlalchemy import JSON, Column, literal, text
+from typing import Self
+
+from pydantic import model_validator
+from sqlalchemy import JSON, CheckConstraint, Column, literal, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, Relationship, SQLModel
 
 sd0 = {"server_default": literal(0)}
 sds = {"server_default": text("''")}
@@ -52,3 +55,37 @@ class CityModel(SQLModel, table=True):
         default_factory=dict,
         sa_column=Column(JSON_T, nullable=False, **sdj),
     )
+
+    drivers: list[DriverModel] = Relationship(
+        back_populates="city", cascade_delete=True
+    )
+
+
+class DriverModel(SQLModel, table=True):
+    class Config:
+        arbitrary_types_allowed = True
+
+    __tablename__ = "drivers"
+    __table_args__ = (
+        CheckConstraint(
+            "fuel <= capacity",
+            name="ck_fuel_le_capacity",
+        ),
+    )
+
+    id: int | None = Field(None, primary_key=True)
+    name: str = Field(max_length=256, sa_column_kwargs=sds)
+    city_id: int | None = Field(None, foreign_key="cities.id", ondelete="CASCADE")
+    fuel: int = Field(0, ge=0, sa_column_kwargs=sd0)
+    capacity: int = Field(0, ge=0, sa_column_kwargs=sd0)
+    luck: float = Field(1.0, ge=0.0, sa_column_kwargs=sd0)
+
+    city: CityModel | None = Relationship(back_populates="drivers")
+
+    @model_validator(mode="after")
+    def validate_fuel_le_capacity(self) -> Self:
+        if self.fuel > self.capacity:
+            raise ValueError(
+                f"Fuel ({self.fuel}) can't be greater than capacity ({self.capacity})!"
+            )
+        return self
