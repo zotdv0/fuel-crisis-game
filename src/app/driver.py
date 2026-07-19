@@ -10,7 +10,6 @@ from app.cooldown import CoolDownContainer
 class Driver(CoolDownContainer):
     id: int = 0
     name: str = ""
-    slug: str = ""
     city: City | None = None
     fuel: int = 0
     capacity: int = 0
