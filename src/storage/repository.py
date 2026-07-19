@@ -5,7 +5,8 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.city import City
-from storage.models import CityModel
+from app.driver import Driver
+from storage.models import CityModel, DriverModel
 
 
 class DataclassInstance(Protocol):
@@ -62,3 +63,8 @@ class Repository[DataT: DataclassInstance, ModelT: SQLModel]:
 class CityRepository(Repository[City, CityModel]):
     data_cls = City
     model_cls = CityModel
+
+
+class DriverRepository(Repository[Driver, DriverModel]):
+    data_cls = Driver
+    model_cls = DriverModel
