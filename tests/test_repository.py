@@ -51,3 +51,19 @@ class TestCityRepository(AsyncDBTestCase):
         self.assertTrue(deleted, "Deleting id after creation")
         empty = await repo.load(city_id)
         self.assertIsNone(empty, "Loading deleted object")
+
+    async def test_update(self) -> None:
+        repo = CityRepository(self.session)
+        city_id = await repo.save(self.city)
+        self.assertGreater(city_id, 0, "Saved correctly")
+        self.city.name = "Updated name"
+        self.city.win_price = 10
+        self.city.protection_force = 0.5
+        self.city.init_cooldown_durations["test2"] = 500
+        del self.city.init_cooldown_durations["test1"]
+        self.city.init_cooldown_durations["test3"] = 800
+        city_id2 = await repo.save(self.city)
+        self.assertEqual(city_id, city_id2, "Updated successfully")
+        city2 = await repo.load(city_id2)
+        assert city2 is not None
+        self.assertDictEqual(asdict(self.city), asdict(city2), "Updated correctly")
