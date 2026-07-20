@@ -22,16 +22,27 @@ class Repository[DataT: DataclassInstance, ModelT: SQLModel]:
         self._session = session
 
     @classmethod
-    def to_model(cls, data: DataT) -> ModelT:
-        d = {k: v for k, v in asdict(data).items() if v is not None}
+    def prepare_model_dict(cls, data_dict: dict[str, Any]) -> dict[str, Any]:
+        d = {k: v for k, v in data_dict.items() if v is not None}
         if d.get("id", None) == 0:
             del d["id"]
+        return d
+
+    @classmethod
+    def to_model(cls, data: DataT) -> ModelT:
+        d = asdict(data)
+        d = cls.prepare_model_dict(d)
         model = cast(type[ModelT], cls.model_cls).model_validate(d)
         return model
 
     @classmethod
+    def prepare_data_dict(cls, model_dict: dict[str, Any]) -> dict[str, Any]:
+        return model_dict
+
+    @classmethod
     def from_model(cls, model: ModelT) -> DataT:
         d = model.model_dump(exclude_none=True)
+        d = cls.prepare_data_dict(d)
         data = cast(DataT, cls.data_cls(**d))
         return data
 
