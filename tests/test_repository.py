@@ -2,7 +2,13 @@ from abc import ABC, abstractmethod
 from dataclasses import asdict
 
 from app.city import City
-from storage.repository import CityRepository, DataclassInstance, Repository
+from app.driver import Driver
+from storage.repository import (
+    CityRepository,
+    DataclassInstance,
+    DriverRepository,
+    Repository,
+)
 from tests.async_db import AsyncDBTestCase
 
 
@@ -87,3 +93,39 @@ class TestCityRepository(RepositoryTestBase):
         city2 = await repo.load(city_id2)
         assert city2 is not None
         self.assertDictEqual(asdict(city), asdict(city2), "Updated correctly")
+
+
+class TestDriverRepository(RepositoryTestBase):
+    def setUp(self) -> None:
+        self.driver = Driver(
+            id=0,
+            name="Test Driver",
+            fuel=1,
+            capacity=2,
+            luck=0.5,
+        )
+        self.city = City(
+            id=0,
+            name="Test City",
+        )
+
+    def get_repo(self) -> DriverRepository:
+        return DriverRepository(self.session)
+
+    def get_object(self) -> Driver:
+        return self.driver
+
+    async def test_update(self) -> None:
+        repo = self.get_repo()
+        driver = self.get_object()
+        driver_id = await repo.save(driver)
+        self.assertGreater(driver_id, 0, "Saved correctly")
+        driver.name = "Updated name"
+        driver.fuel = 2
+        driver.capacity = 5
+        driver.luck = 0.75
+        driver_id2 = await repo.save(driver)
+        self.assertEqual(driver_id, driver_id2, "Updated successfully")
+        driver2 = await repo.load(driver_id2)
+        assert driver2 is not None
+        self.assertDictEqual(asdict(driver), asdict(driver2), "Updated correctly")
