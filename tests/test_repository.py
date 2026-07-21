@@ -129,3 +129,33 @@ class TestDriverRepository(RepositoryTestBase):
         driver2 = await repo.load(driver_id2)
         assert driver2 is not None
         self.assertDictEqual(asdict(driver), asdict(driver2), "Updated correctly")
+
+    async def test_with_city(self) -> None:
+        city_repo = CityRepository(self.session)
+        city_id = await city_repo.save(self.city)
+        city2 = City(id=0, name="Another test city")
+        city2_id = await city_repo.save(city2)
+        repo = self.get_repo()
+        driver = self.get_object()
+
+        with self.subTest("Save/load"):
+            driver.city = self.city
+            driver_id = await repo.save(driver)
+            driver2 = await repo.load(driver_id, update={"city": driver.city})
+            assert driver2 is not None
+            self.assertIsNotNone(driver2.city, "City saved and loaded successfully")
+
+        with self.subTest("Update"):
+            driver.city = city2
+            driver_id = await repo.save(driver)
+            driver2 = await repo.load(driver_id, update={"city": driver.city})
+            assert driver2 is not None
+            assert driver2.city is not None
+            self.assertEqual(driver2.city.id, city2_id, "City updated successfully")
+
+        with self.subTest("Delete"):
+            driver.city = None
+            driver_id = await repo.save(driver)
+            driver2 = await repo.load(driver_id, update={"city": driver.city})
+            assert driver2 is not None
+            self.assertIsNone(driver2.city, "City removed successfully")
