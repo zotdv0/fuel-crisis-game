@@ -106,7 +106,10 @@ class EffectModel(SQLModel, table=True):
 
     __tablename__ = "effects"
     __table_args__ = (
-        CheckConstraint("start_time <= end_time", name="ck_effect_start_before_end"),
+        CheckConstraint(
+            "end_time IS NULL OR start_time <= end_time",
+            name="ck_effect_start_before_end",
+        ),
     )
 
     id: int | None = Field(None, primary_key=True)
@@ -116,15 +119,15 @@ class EffectModel(SQLModel, table=True):
         default_factory=utcnow,
         sa_column=Column(DateTime(timezone=True), nullable=False, **sdd),
     )
-    end_time: datetime = Field(
-        default_factory=utcnow,
-        sa_column=Column(DateTime(timezone=True), nullable=False, **sdd),
+    end_time: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
     )
 
     driver: DriverModel = Relationship(back_populates="effects")
 
     @model_validator(mode="after")
     def check_start_before_end(self) -> Self:
-        if self.start_time > self.end_time:
+        if self.end_time is not None and self.start_time > self.end_time:
             raise ValueError("start_time must not be after end_time")
         return self
