@@ -21,18 +21,24 @@ setattr(
 )
 # --- end guard ---
 
+from datetime import UTC, datetime
 from typing import Self
 
 from pydantic import model_validator
-from sqlalchemy import JSON, CheckConstraint, Column, literal, text
+from sqlalchemy import JSON, CheckConstraint, Column, DateTime, func, literal, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
 sd0 = {"server_default": literal(0)}
 sds = {"server_default": text("''")}
 sdj = {"server_default": text("'{}'")}
+sdd = {"server_default": func.now()}
 
 JSON_T = JSON().with_variant(JSONB(), "postgresql")
+
+
+def utcnow() -> datetime:
+    return datetime.now(tz=UTC)
 
 
 class CityModel(SQLModel, table=True):
@@ -81,6 +87,9 @@ class DriverModel(SQLModel, table=True):
     luck: float = Field(1.0, ge=0.0, sa_column_kwargs=sd0)
 
     city: CityModel | None = Relationship(back_populates="drivers")
+    effects: list[EffectModel] = Relationship(
+        back_populates="driver", cascade_delete=True
+    )
 
     @model_validator(mode="after")
     def validate_fuel_le_capacity(self) -> Self:
@@ -88,4 +97,34 @@ class DriverModel(SQLModel, table=True):
             raise ValueError(
                 f"Fuel ({self.fuel}) can't be greater than capacity ({self.capacity})!"
             )
+        return self
+
+
+class EffectModel(SQLModel, table=True):
+    class Config:
+        arbitrary_types_allowed = True
+
+    __tablename__ = "effects"
+    __table_args__ = (
+        CheckConstraint("start_time <= end_time", name="ck_effect_start_before_end"),
+    )
+
+    id: int | None = Field(None, primary_key=True)
+    name: str = Field(max_length=64, sa_column_kwargs=sds)
+    driver_id: int = Field(foreign_key="drivers.id", ondelete="CASCADE")
+    start_time: datetime = Field(
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True), nullable=False, **sdd),
+    )
+    end_time: datetime = Field(
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True), nullable=False, **sdd),
+    )
+
+    driver: DriverModel = Relationship(back_populates="effects")
+
+    @model_validator(mode="after")
+    def check_start_before_end(self) -> Self:
+        if self.start_time > self.end_time:
+            raise ValueError("start_time must not be after end_time")
         return self
