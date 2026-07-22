@@ -6,6 +6,7 @@ from sqlmodel import SQLModel
 
 from alembic import context
 from src.storage import (
+    configure_engine,
     get_db_target,
     models,  # noqa: F401
 )
@@ -59,6 +60,7 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+    configure_engine(connectable)
 
     with connectable.connect() as connection:
         context.configure(
