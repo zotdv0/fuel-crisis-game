@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Self
 
-tz = None
+# Timezone required
+tz = UTC
 
 
 class CoolDown:
