@@ -25,7 +25,16 @@ from datetime import UTC, datetime
 from typing import Self
 
 from pydantic import model_validator
-from sqlalchemy import JSON, CheckConstraint, Column, DateTime, func, literal, text
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    Column,
+    DateTime,
+    UniqueConstraint,
+    func,
+    literal,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
@@ -110,6 +119,7 @@ class EffectModel(SQLModel, table=True):
             "end_time IS NULL OR start_time <= end_time",
             name="ck_effect_start_before_end",
         ),
+        UniqueConstraint("driver_id", "name", name="uq_effect_user_id_name"),
     )
 
     id: int | None = Field(None, primary_key=True)
