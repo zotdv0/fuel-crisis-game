@@ -120,3 +120,8 @@ class CoolDownContainer:
         elif seconds and seconds > 0:
             self.cooldowns[scope] = CoolDown(duration=int(seconds))
         return self
+
+    def remove_cooldown(self, scope: str) -> Self:
+        if self.has_active_cooldown(scope):
+            self.cooldowns[scope].stop()
+        return self
