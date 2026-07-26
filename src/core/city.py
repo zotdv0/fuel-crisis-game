@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from app.cooldown import CoolDownContainer
+from core.cooldown import CoolDownContainer
 
 
 @dataclass(kw_only=True)

@@ -21,7 +21,7 @@ setattr(
 )
 # --- end guard ---
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Self
 
 from pydantic import model_validator
@@ -38,16 +38,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
+from utils import utcnow
+
 sd0 = {"server_default": literal(0)}
 sds = {"server_default": text("''")}
 sdj = {"server_default": text("'{}'")}
 sdd = {"server_default": func.now()}
 
 JSON_T = JSON().with_variant(JSONB(), "postgresql")
-
-
-def utcnow() -> datetime:
-    return datetime.now(tz=UTC)
 
 
 class CityModel(SQLModel, table=True):

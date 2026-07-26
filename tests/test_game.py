@@ -2,9 +2,9 @@ import unittest
 
 from freezegun import freeze_time
 
-from app.actions import EnterCity, ExpandTank, FillUpCar, LeaveCity
-from app.city import City
-from app.driver import Driver
+from core.actions import EnterCity, ExpandTank, FillUpCar, LeaveCity
+from core.city import City
+from core.driver import Driver
 
 
 class GameTest(unittest.TestCase):

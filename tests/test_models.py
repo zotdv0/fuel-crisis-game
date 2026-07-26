@@ -1,6 +1,6 @@
 import unittest
 
-from app.driver import Driver
+from core.driver import Driver
 
 
 class DriverTest(unittest.TestCase):

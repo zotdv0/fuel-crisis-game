@@ -8,8 +8,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import SQLModel, and_, or_, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.city import City
-from app.driver import Driver
+from core.city import City
+from core.driver import Driver
 from storage.models import CityModel, DriverModel, EffectModel
 
 

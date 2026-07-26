@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from random import uniform
 from typing import Self
 
-from app.city import City
-from app.cooldown import CoolDownContainer
+from core.city import City
+from core.cooldown import CoolDownContainer
 
 
 @dataclass(kw_only=True)

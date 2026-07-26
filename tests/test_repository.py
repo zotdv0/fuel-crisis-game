@@ -5,8 +5,8 @@ from datetime import timedelta
 
 from sqlalchemy import func
 
-from app.city import City
-from app.driver import Driver
+from core.city import City
+from core.driver import Driver
 from storage.repository import (
     CityRepository,
     DataclassInstance,

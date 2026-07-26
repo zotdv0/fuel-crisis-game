@@ -2,10 +2,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
 
-from app.city import City
-from app.cooldown import CoolDownContainer
-from app.driver import Driver
-from app.utils import to_snake_case
+from core.city import City
+from core.cooldown import CoolDownContainer
+from core.driver import Driver
+from utils import to_snake_case
 
 
 class Action(ABC):

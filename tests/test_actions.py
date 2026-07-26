@@ -4,7 +4,7 @@ from typing import Any
 
 from freezegun import freeze_time
 
-from app.actions import (
+from core.actions import (
     Action,
     Duel,
     EnterCity,
@@ -14,8 +14,8 @@ from app.actions import (
     LeaveCity,
     StealFuel,
 )
-from app.city import City
-from app.driver import Driver
+from core.city import City
+from core.driver import Driver
 
 
 def repeat_action(action: Action, n: int = 100) -> Generator[bool, Any]:
