@@ -1,13 +1,16 @@
 from collections.abc import Iterable
 from dataclasses import asdict, fields
-from typing import Any, ClassVar, Protocol, cast
+from datetime import datetime
+from typing import Any, ClassVar, Literal, Protocol, cast
 
-from sqlmodel import SQLModel
+from sqlalchemy import delete, func
+from sqlalchemy.dialects.postgresql import insert
+from sqlmodel import SQLModel, and_, or_, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.city import City
 from app.driver import Driver
-from storage.models import CityModel, DriverModel
+from storage.models import CityModel, DriverModel, EffectModel
 
 
 class DataclassInstance(Protocol):
@@ -125,3 +128,96 @@ class DriverRepository(Repository[Driver, DriverModel]):
     ) -> dict[str, Any]:
         delete = set(delete or {}).union({"city_id"})
         return super().prepare_data_dict(model_dict, update=update, delete=delete)
+
+    async def load_cooldowns(
+        self,
+        driver: Driver,
+        now: datetime | Literal["now"] | None = None,
+    ) -> Driver:
+        stmt = select(EffectModel).where(EffectModel.driver_id == driver.id)
+        if now == "now":
+            now = func.now()
+        if now is not None:
+            stmt = stmt.where(
+                EffectModel.start_time <= now,
+                (EffectModel.end_time.is_(None)) | (EffectModel.end_time > now),
+            )
+        result = await self._session.scalars(stmt)
+        for effect in result:
+            assert isinstance(effect, EffectModel)
+            driver.add_cooldown(
+                scope=effect.name, start=effect.start_time, end=effect.end_time
+            )
+        return driver
+
+    async def save_cooldowns(self, driver: Driver) -> int:
+        assert driver.id is not None
+        effects = []
+        for scope, cd in driver.cooldowns.items():
+            if cd.is_active():
+                effect = EffectModel(
+                    name=scope,
+                    driver_id=driver.id,
+                    start_time=cd.created,
+                    end_time=cd.expires,
+                )
+                effects.append(effect.model_dump(exclude={"id"}))
+        stmt = insert(EffectModel).values(effects)
+        stmt = stmt.on_conflict_do_update(
+            constraint="uq_effect_user_id_name",
+            set_={
+                "start_time": stmt.excluded.start_time,
+                "end_time": stmt.excluded.end_time,
+            },
+        )
+        result = await self._session.execute(stmt)
+        upserted = result.rowcount
+        stmt = delete(EffectModel).where(
+            EffectModel.driver_id == driver.id,
+            or_(
+                EffectModel.name.not_in([e["name"] for e in effects]),
+                and_(
+                    EffectModel.end_time.is_not(None),
+                    EffectModel.end_time <= func.now(),
+                ),
+            ),
+        )
+        result = await self._session.execute(stmt)
+        deleted = result.rowcount
+        return upserted + deleted
+
+    async def save(self, data: Driver) -> int:
+        driver_id = await super().save(data=data)
+        if driver_id and data.cooldowns:
+            await self.save_cooldowns(data)
+        return driver_id
+
+    async def load(
+        self,
+        id_: int,
+        update: dict[str, Any] | None = None,
+        delete: Iterable[str] | None = None,
+        now: datetime | Literal["now"] | None = None,
+    ) -> Driver | None:
+        data = cast(
+            Driver | None,
+            await super().load(id_=id_, update=update, delete=delete),
+        )
+        if isinstance(data, Driver):
+            await self.load_cooldowns(driver=data, now=now)
+        return data
+
+
+async def drop_expired_cooldowns(
+    session: AsyncSession, driver_id: int | None = None, commit: bool = False
+) -> int:
+    stmt = delete(EffectModel).where(
+        EffectModel.end_time.is_not(None),
+        EffectModel.end_time <= func.now(),
+    )
+    if driver_id is not None:
+        stmt = stmt.where(EffectModel.driver_id == driver_id)
+    result = await session.execute(stmt)
+    if commit:
+        await session.commit()
+    return result.rowcount
