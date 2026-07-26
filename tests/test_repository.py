@@ -1,5 +1,9 @@
+import unittest
 from abc import ABC, abstractmethod
 from dataclasses import asdict
+from datetime import timedelta
+
+from sqlalchemy import func
 
 from app.city import City
 from app.driver import Driver
@@ -159,3 +163,71 @@ class TestDriverRepository(RepositoryTestBase):
             driver2 = await repo.load(driver_id, update={"city": driver.city})
             assert driver2 is not None
             self.assertIsNone(driver2.city, "City removed successfully")
+
+
+class TestEffects(AsyncDBTestCase):
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        self.city_repo = CityRepository(self.session)
+        self.driver_repo = DriverRepository(self.session)
+        self.city = City(name="Test City")
+        self.driver = Driver(name="Test Driver", city=self.city)
+        await self.city_repo.save(self.city)
+        await self.driver_repo.save(self.driver)
+
+    async def asyncTearDown(self) -> None:
+        if self.driver.id:
+            await self.driver_repo.delete(self.driver.id)
+        if self.city.id:
+            await self.city_repo.delete(self.city.id)
+        await super().asyncTearDown()
+
+    async def test_save_load(self) -> None:
+        self.driver.add_cooldown("test_1m", seconds=60)
+        self.driver.add_cooldown("test_infinite")
+        await self.driver_repo.save_cooldowns(self.driver)
+        driver2 = await self.driver_repo.load_cooldowns(
+            Driver(id=self.driver.id, city=self.city)
+        )
+        self.assertDictEqual(
+            self.driver.cooldowns, driver2.cooldowns, "Loaded successfully"
+        )
+
+    async def test_expires(self) -> None:
+        self.driver.add_cooldown("test_1m", seconds=60)
+        self.driver.add_cooldown("test_1d", seconds=86400)
+        self.driver.add_cooldown("test_infinite")
+        await self.driver_repo.save_cooldowns(self.driver)
+        driver2 = await self.driver_repo.load(
+            id_=self.driver.id,
+            now=(func.now() + timedelta(minutes=2)),
+        )
+        assert driver2 is not None
+        self.assertFalse(driver2.has_active_cooldown("test_1m"), "Cooldown expired")
+        self.assertTrue(
+            driver2.has_active_cooldown("test_1d"), "Cooldown is still active"
+        )
+        self.assertTrue(
+            driver2.has_active_cooldown("test_infinite"), "Infinite cooldown"
+        )
+
+    async def test_manual_remove(self) -> None:
+        self.driver.add_cooldown("test_1m", seconds=60)
+        self.driver.add_cooldown("test_1d", seconds=86400)
+        self.driver.add_cooldown("test_infinite")
+        await self.driver_repo.save_cooldowns(self.driver)
+        self.driver.remove_cooldown("test_1m")
+        self.driver.remove_cooldown("test_infinite")
+        await self.driver_repo.save_cooldowns(self.driver)
+        driver2 = await self.driver_repo.load(id_=self.driver.id)
+        self.assertFalse(driver2.has_active_cooldown("test_1m"), "Cooldown removed")
+        self.assertTrue(
+            driver2.has_active_cooldown("test_1d"), "Cooldown is still active"
+        )
+        self.assertFalse(
+            driver2.has_active_cooldown("test_infinite"), "Infinite cooldown removed"
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
