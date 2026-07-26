@@ -164,6 +164,18 @@ class TestDriverRepository(RepositoryTestBase):
             assert driver2 is not None
             self.assertIsNone(driver2.city, "City removed successfully")
 
+    async def test_without_city(self) -> None:
+        city_repo = CityRepository(self.session)
+        city_id = await city_repo.save(self.city)
+        repo = self.get_repo()
+        driver = self.get_object()
+        driver.city = self.city
+        driver_id = await repo.save(driver)
+        driver2 = await repo.load(driver_id)
+        assert driver2 is not None
+        assert driver2.city is not None
+        self.assertEqual(driver2.city.id, city_id, "City loaded correctly")
+
 
 class TestEffects(AsyncDBTestCase):
     async def asyncSetUp(self) -> None:
