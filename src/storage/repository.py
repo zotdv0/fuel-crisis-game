@@ -5,6 +5,7 @@ from typing import Any, ClassVar, Literal, Protocol, cast
 
 from sqlalchemy import delete, func
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import joinedload
 from sqlmodel import SQLModel, and_, or_, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -199,12 +200,27 @@ class DriverRepository(Repository[Driver, DriverModel]):
         delete: Iterable[str] | None = None,
         now: datetime | Literal["now"] | None = None,
     ) -> Driver | None:
-        data = cast(
-            Driver | None,
-            await super().load(id_=id_, update=update, delete=delete),
+        model = await self._session.get(
+            self.model_cls, id_, options=[joinedload(DriverModel.city)]
         )
-        if isinstance(data, Driver):
+        if isinstance(model, self.model_cls):
+            data = self.from_model(model, update=update, delete=delete)
             await self.load_cooldowns(driver=data, now=now)
+            return data
+        return None
+
+    def from_model(
+        cls,
+        model: DriverModel,
+        update: dict[str, Any] | None = None,
+        delete: Iterable[str] | None = None,
+    ) -> Driver:
+        update = update or {}
+        delete = delete or {}
+        if model.city and "city" not in update and "city" not in delete:
+            city_data = CityRepository.from_model(model.city)
+            update["city"] = city_data
+        data = super().from_model(model=model, update=update, delete=delete)
         return data
 
 
