@@ -1,7 +1,11 @@
+from typing import Any, Literal
+
 from sqlalchemy import Engine, event
 from sqlalchemy.engine.interfaces import DBAPIConnection
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import ConnectionPoolEntry
+
+from .profiles import get_db_target
 
 
 def on_connect_postgresql(
@@ -21,3 +25,14 @@ def configure_engine(engine: Engine | AsyncEngine) -> None:
 
     if dialect == "postgresql":
         event.listen(sync_engine, "connect", on_connect_postgresql)
+
+
+def app_create_engine(
+    target_name: Literal["dev", "test", "prod"] = "dev",
+    **kwargs: dict[str, Any],
+) -> AsyncEngine:
+    """Don't forget to call `await engine.dispose()` at end."""
+    db_target = get_db_target(target_name, admin=False, async_=True)
+    engine = create_async_engine(db_target, **kwargs)
+    configure_engine(engine)
+    return engine

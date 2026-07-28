@@ -1,17 +1,14 @@
 import unittest
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.storage import configure_engine, get_db_target
-
-_target = get_db_target("test", admin=False, async_=True)
+from storage.config import app_create_engine
 
 
 class AsyncDBTestCase(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
-        self._engine = create_async_engine(_target, echo=True)
-        configure_engine(self._engine)
+        self._engine = app_create_engine("test", echo=True)
         self._connection = await self._engine.connect()
         self._trans = await self._connection.begin()
         self.session = AsyncSession(
