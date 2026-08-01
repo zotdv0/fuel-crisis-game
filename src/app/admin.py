@@ -1,0 +1,94 @@
+from abc import ABC
+from typing import Any, Self
+
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from app.command_base import CommandBase
+from core.city import City
+from storage.repository import CityRepository
+
+
+class AdminCommandBase(CommandBase, ABC):
+    async def run(self, **kwargs: dict[str, Any]) -> Self:
+        async with AsyncSession(self._engine) as session, session.begin():
+            await self.load(session)
+            await self.execute()
+            await self.save(session)
+        return self
+
+    def action(self) -> None:
+        return None
+
+    async def execute(self) -> Self | None:
+        pass
+
+
+class AdminCityCommandBase(AdminCommandBase, ABC):
+    city_id: int = 0
+    city: City | None = None
+
+
+class AdminCityCreateCommand(AdminCityCommandBase):
+    def __init__(self, *, city: City, **kwargs: dict[str, Any]) -> None:
+        self.city = city
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        pass
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.city:
+            self.city_id = await CityRepository(session).save(self.city)
+
+
+class AdminCityReadCommand(AdminCityCommandBase):
+    def __init__(self, *, city_id: int, **kwargs: dict[str, Any]) -> None:
+        self.city_id = city_id
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.city = await CityRepository(session).load(self.city_id)
+
+    async def save(self, session: AsyncSession) -> None:
+        pass
+
+
+class AdminCityUpdateCommand(AdminCityCommandBase):
+    update: dict[str, Any]
+
+    def __init__(
+        self, *, city_id: int, update: dict[str, Any], **kwargs: dict[str, Any]
+    ) -> None:
+        self.city_id = city_id
+        self.update = update.copy()
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.city = await CityRepository(session).load(self.city_id)
+
+    async def execute(self) -> Self | None:
+        changed = False
+        for k, v in self.update.items():
+            if hasattr(self.city, k) and getattr(self.city, k) != v:
+                setattr(self.city, k, v)
+                changed = True
+        return self if changed else None
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.city:
+            self.city_id = await CityRepository(session).save(self.city)
+
+
+class AdminCityDeleteCommand(AdminCityCommandBase):
+    def __init__(self, *, city_id: int, **kwargs: dict[str, Any]) -> None:
+        self.city_id = city_id
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.city = await CityRepository(session).load(self.city_id)
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.city:
+            await CityRepository(session).delete(self.city.id)
+            self.city = None
+            self.city_id = 0
