@@ -1,9 +1,11 @@
 from typing import Any, Literal
 
-from sqlalchemy import Engine, event
+from sqlalchemy import Engine, Table, event, text
 from sqlalchemy.engine.interfaces import DBAPIConnection
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import ConnectionPoolEntry
+from sqlmodel import SQLModel
 
 from .profiles import get_db_target
 
@@ -36,3 +38,28 @@ def app_create_engine(
     engine = create_async_engine(db_target, **kwargs)
     configure_engine(engine)
     return engine
+
+
+async def truncate_tables(session: AsyncSession, *models: type[SQLModel]) -> None:
+    if not models:
+        return
+
+    dialect = session.get_bind().dialect.name
+    tables: list[Table] = [m.__table__ for m in models]
+    names = ", ".join(
+        f'"{t.schema}"."{t.name}"' if t.schema else f'"{t.name}"' for t in tables
+    )
+
+    if dialect == "postgresql":
+        stmt = text(f"TRUNCATE TABLE {names} RESTART IDENTITY CASCADE")
+    else:
+        stmt = text(f"TRUNCATE TABLE {names}")
+
+    try:
+        await session.execute(stmt)
+    except DBAPIError:
+        await session.rollback()
+        for table in tables:
+            await session.execute(table.delete())
+
+    await session.commit()
