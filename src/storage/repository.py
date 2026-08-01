@@ -163,16 +163,19 @@ class DriverRepository(Repository[Driver, DriverModel]):
                     end_time=cd.expires,
                 )
                 effects.append(effect.model_dump(exclude={"id"}))
-        stmt = insert(EffectModel).values(effects)
-        stmt = stmt.on_conflict_do_update(
-            constraint="uq_effect_user_id_name",
-            set_={
-                "start_time": stmt.excluded.start_time,
-                "end_time": stmt.excluded.end_time,
-            },
-        )
-        result = await self._session.execute(stmt)
-        upserted = result.rowcount
+        if effects:
+            stmt = insert(EffectModel).values(effects)
+            stmt = stmt.on_conflict_do_update(
+                constraint="uq_effect_user_id_name",
+                set_={
+                    "start_time": stmt.excluded.start_time,
+                    "end_time": stmt.excluded.end_time,
+                },
+            )
+            result = await self._session.execute(stmt)
+            upserted = result.rowcount
+        else:
+            upserted = 0
         stmt = delete(EffectModel).where(
             EffectModel.driver_id == driver.id,
             or_(
