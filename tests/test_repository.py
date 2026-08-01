@@ -13,10 +13,10 @@ from storage.repository import (
     DriverRepository,
     Repository,
 )
-from tests.async_db import AsyncDBTestCase
+from tests.async_db import AsyncSessionTestCase
 
 
-class RepositoryTestBase(ABC, AsyncDBTestCase):
+class RepositoryTestBase(ABC, AsyncSessionTestCase):
     @abstractmethod
     def get_repo(self) -> Repository:
         pass
@@ -177,7 +177,7 @@ class TestDriverRepository(RepositoryTestBase):
         self.assertEqual(driver2.city.id, city_id, "City loaded correctly")
 
 
-class TestEffects(AsyncDBTestCase):
+class TestEffects(AsyncSessionTestCase):
     async def asyncSetUp(self) -> None:
         await super().asyncSetUp()
         self.city_repo = CityRepository(self.session)
