@@ -205,6 +205,13 @@ class TestEffects(AsyncSessionTestCase):
             self.driver.cooldowns, driver2.cooldowns, "Loaded successfully"
         )
 
+    async def test_empty_save_load(self) -> None:
+        await self.driver_repo.save_cooldowns(self.driver)
+        driver2 = await self.driver_repo.load_cooldowns(
+            Driver(id=self.driver.id, city=self.city)
+        )
+        self.assertDictEqual(driver2.cooldowns, {}, "Loaded successfully")
+
     async def test_expires(self) -> None:
         self.driver.add_cooldown("test_1m", seconds=60)
         self.driver.add_cooldown("test_1d", seconds=86400)
