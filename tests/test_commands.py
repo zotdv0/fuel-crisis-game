@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import CommandBase
 from core.city import City
+from core.cooldown import CoolDown
 from core.driver import Driver
 from storage.config import truncate_tables
 from storage.models import CityModel, DriverModel, EffectModel
@@ -189,6 +190,99 @@ class AdminCommandsTestCase(AsyncEngineTestCase):
             ).run()
             driver5: Driver | None = getattr(cmd5, "driver", None)
             self.assertIsNone(driver5, "Driver not exist")
+
+    async def test_driver_effects(self) -> None:
+        with self.subTest("Commands"):
+            self.assertIn("admin_driver_add_effect", CommandBase._registry)
+            self.assertIn("admin_driver_remove_effect", CommandBase._registry)
+
+        driver = Driver(name="Test Driver")
+        cmd = await CommandBase.create(
+            "admin_driver_create",
+            driver=driver,
+            engine=self._engine,
+        ).run()
+        driver_id = getattr(cmd, "driver_id", None)
+        assert isinstance(driver_id, int) and driver_id > 0
+
+        with self.subTest("Add effect"):
+            cmd1 = await CommandBase.create(
+                "admin_driver_add_effect",
+                driver_id=driver_id,
+                scope="test1",
+                cooldown=CoolDown(duration=3600),
+                engine=self._engine,
+            ).run()
+            driver1 = getattr(cmd1, "driver", None)
+            assert isinstance(driver1, Driver)
+            self.assertTrue(driver1.has_active_cooldown("test1"), "Cooldown added")
+
+        with self.subTest("Add infinite effect"):
+            cmd2 = await CommandBase.create(
+                "admin_driver_add_effect",
+                driver_id=driver_id,
+                scope="test2",
+                cooldown=CoolDown(duration=None),
+                engine=self._engine,
+            ).run()
+            driver2 = getattr(cmd2, "driver", None)
+            assert isinstance(driver2, Driver)
+            self.assertTrue(driver2.has_active_cooldown("test1"), "Cooldown stays")
+            self.assertTrue(
+                driver2.has_active_cooldown("test2"), "Infinite cooldown added"
+            )
+
+        with self.subTest("Extend effect"):
+            cmd3 = await CommandBase.create(
+                "admin_driver_add_effect",
+                driver_id=driver_id,
+                scope="test1",
+                cooldown=CoolDown(duration=7200),
+                engine=self._engine,
+            ).run()
+            driver3 = getattr(cmd3, "driver", None)
+            assert isinstance(driver3, Driver)
+            self.assertTrue(driver3.has_active_cooldown("test1"), "Cooldown extended")
+
+        with self.subTest("Remove effect"):
+            cmd4 = await CommandBase.create(
+                "admin_driver_remove_effect",
+                driver_id=driver_id,
+                scope="test2",
+                engine=self._engine,
+            ).run()
+            driver4 = getattr(cmd4, "driver", None)
+            assert isinstance(driver4, Driver)
+            self.assertTrue(driver4.has_active_cooldown("test1"), "Cooldown stays")
+            self.assertFalse(
+                driver4.has_active_cooldown("test2"), "Infinite cooldown removed"
+            )
+
+        with self.subTest("Restore effect"):
+            cmd5 = await CommandBase.create(
+                "admin_driver_add_effect",
+                driver_id=driver_id,
+                scope="test2",
+                cooldown=CoolDown(duration=3600),
+                engine=self._engine,
+            ).run()
+            driver5 = getattr(cmd5, "driver", None)
+            assert isinstance(driver5, Driver)
+            self.assertTrue(driver5.has_active_cooldown("test1"), "Cooldown stays")
+            self.assertTrue(driver5.has_active_cooldown("test2"), "Cooldown restored")
+            self.assertIsNotNone(driver5.cooldowns["test2"].expires, "Cooldown expires")
+
+        with self.subTest("Remove all effects"):
+            cmd6 = await CommandBase.create(
+                "admin_driver_remove_effect",
+                driver_id=driver_id,
+                scope=None,
+                engine=self._engine,
+            ).run()
+            driver6 = getattr(cmd6, "driver", None)
+            assert isinstance(driver6, Driver)
+            self.assertFalse(driver6.has_active_cooldown("test1"), "First removed")
+            self.assertFalse(driver6.has_active_cooldown("test2"), "Second removed")
 
 
 if __name__ == "__main__":
