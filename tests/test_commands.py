@@ -6,17 +6,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import CommandBase
 from core.city import City
+from core.driver import Driver
 from storage.config import truncate_tables
 from storage.models import CityModel, DriverModel, EffectModel
 
 
-class CommandsTestCase(AsyncEngineTestCase):
+class AdminCommandsTestCase(AsyncEngineTestCase):
     async def asyncTearDown(self) -> None:
         async with AsyncSession(self._engine) as session:
             await truncate_tables(session, EffectModel, DriverModel, CityModel)
         await super().asyncTearDown()
 
-    async def test_admin_city(self) -> None:
+    async def test_city(self) -> None:
         with self.subTest("Commands"):
             self.assertIn("admin_city_create", CommandBase._registry)
             self.assertIn("admin_city_read", CommandBase._registry)
@@ -109,6 +110,85 @@ class CommandsTestCase(AsyncEngineTestCase):
             ).run()
             city5: City | None = getattr(cmd5, "city", None)
             self.assertIsNone(city5, "City not exist")
+
+    async def test_driver(self) -> None:
+        with self.subTest("Commands"):
+            self.assertIn("admin_driver_create", CommandBase._registry)
+            self.assertIn("admin_driver_read", CommandBase._registry)
+            self.assertIn("admin_driver_update", CommandBase._registry)
+            self.assertIn("admin_driver_delete", CommandBase._registry)
+
+        driver = Driver(
+            name="Test driver",
+            fuel=1,
+            capacity=2,
+            luck=0.25,
+        )
+        driver_id = 0
+
+        with self.subTest("Create"):
+            cmd1 = await CommandBase.create(
+                "admin_driver_create",
+                driver=driver,
+                engine=self._engine,
+            ).run()
+            driver_id1: int | None = getattr(cmd1, "driver_id", 0)
+            assert driver_id1 is not None
+            self.assertGreater(driver_id1, 0, "Driver saved")
+            driver_id = driver_id1
+
+        with self.subTest("Read"):
+            cmd2 = await CommandBase.create(
+                "admin_driver_read",
+                driver_id=driver_id,
+                engine=self._engine,
+            ).run()
+            driver_id2: int | None = getattr(cmd2, "driver_id", None)
+            driver2: Driver | None = getattr(cmd2, "driver", None)
+            assert driver_id2 is not None
+            assert driver2 is not None
+            self.assertDictEqual(asdict(driver), asdict(driver2), "Driver loaded")
+
+        with self.subTest("Update"):
+            update = {
+                "name": "Updated driver",
+                "fuel": 10,
+                "capacity": 20,
+                "luck": 0.75,
+            }
+            cmd3 = await CommandBase.create(
+                "admin_driver_update",
+                driver_id=driver_id,
+                update=update,
+                engine=self._engine,
+            ).run()
+            driver_id3: int | None = getattr(cmd3, "driver_id", None)
+            driver3: Driver | None = getattr(cmd3, "driver", None)
+            assert driver_id3 is not None
+            assert driver3 is not None
+            self.assertDictEqual(
+                asdict(driver3),
+                asdict(Driver(id=driver_id3, **update)),
+                "Driver updated",
+            )
+
+        with self.subTest("Delete"):
+            cmd4 = await CommandBase.create(
+                "admin_driver_delete",
+                driver_id=driver_id,
+                engine=self._engine,
+            ).run()
+            driver4: Driver | None = getattr(cmd4, "driver", None)
+            self.assertIsNone(driver4, "Driver deleted")
+
+        with self.subTest("Not exist"):
+            cmd5 = await CommandBase.create(
+                "admin_driver_read",
+                driver_id=driver_id,
+                engine=self._engine,
+            ).run()
+            driver5: Driver | None = getattr(cmd5, "driver", None)
+            self.assertIsNone(driver5, "Driver not exist")
 
 
 if __name__ == "__main__":
