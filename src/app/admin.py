@@ -5,7 +5,8 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.command_base import CommandBase
 from core.city import City
-from storage.repository import CityRepository
+from core.driver import Driver
+from storage.repository import CityRepository, DriverRepository
 
 
 class AdminCommandBase(CommandBase, ABC):
@@ -21,6 +22,9 @@ class AdminCommandBase(CommandBase, ABC):
 
     async def execute(self) -> Self | None:
         pass
+
+
+# ============================================================ #
 
 
 class AdminCityCommandBase(AdminCommandBase, ABC):
@@ -92,3 +96,77 @@ class AdminCityDeleteCommand(AdminCityCommandBase):
             await CityRepository(session).delete(self.city.id)
             self.city = None
             self.city_id = 0
+
+
+# ============================================================ #
+
+
+class AdminDriverCommandBase(AdminCommandBase, ABC):
+    driver_id: int = 0
+    driver: Driver | None = None
+
+
+class AdminDriverCreateCommand(AdminDriverCommandBase):
+    def __init__(self, *, driver: Driver, **kwargs: dict[str, Any]) -> None:
+        self.driver = driver
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        pass
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.driver:
+            self.driver_id = await DriverRepository(session).save(self.driver)
+
+
+class AdminDriverReadCommand(AdminDriverCommandBase):
+    def __init__(self, *, driver_id: int, **kwargs: dict[str, Any]) -> None:
+        self.driver_id = driver_id
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.driver = await DriverRepository(session).load(self.driver_id)
+
+    async def save(self, session: AsyncSession) -> None:
+        pass
+
+
+class AdminDriverUpdateCommand(AdminDriverCommandBase):
+    update: dict[str, Any]
+
+    def __init__(
+        self, *, driver_id: int, update: dict[str, Any], **kwargs: dict[str, Any]
+    ) -> None:
+        self.driver_id = driver_id
+        self.update = update.copy()
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.driver = await DriverRepository(session).load(self.driver_id)
+
+    async def execute(self) -> Self | None:
+        changed = False
+        for k, v in self.update.items():
+            if hasattr(self.driver, k) and getattr(self.driver, k) != v:
+                setattr(self.driver, k, v)
+                changed = True
+        return self if changed else None
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.driver:
+            self.driver_id = await DriverRepository(session).save(self.driver)
+
+
+class AdminDriverDeleteCommand(AdminDriverCommandBase):
+    def __init__(self, *, driver_id: int, **kwargs: dict[str, Any]) -> None:
+        self.driver_id = driver_id
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.driver = await DriverRepository(session).load(self.driver_id)
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.driver:
+            await DriverRepository(session).delete(self.driver.id)
+            self.driver = None
+            self.driver_id = 0
