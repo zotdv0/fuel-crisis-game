@@ -5,6 +5,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.command_base import CommandBase
 from core.city import City
+from core.cooldown import CoolDown
 from core.driver import Driver
 from storage.repository import CityRepository, DriverRepository
 
@@ -170,3 +171,69 @@ class AdminDriverDeleteCommand(AdminDriverCommandBase):
             await DriverRepository(session).delete(self.driver.id)
             self.driver = None
             self.driver_id = 0
+
+
+class AdminDriverAddEffectCommand(AdminDriverCommandBase):
+    scope: str
+    cooldown: CoolDown
+
+    def __init__(
+        self,
+        *,
+        driver_id: int,
+        scope: str,
+        cooldown: CoolDown,
+        **kwargs: dict[str, Any],
+    ) -> None:
+        self.driver_id = driver_id
+        self.scope = scope
+        self.cooldown = cooldown
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.driver = await DriverRepository(session).load(self.driver_id)
+
+    async def execute(self) -> Self | None:
+        if self.driver:
+            self.driver.add_cooldown(
+                scope=self.scope,
+                start=self.cooldown.created,
+                end=self.cooldown.expires,
+            )
+            return self
+        return None
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.driver:
+            await DriverRepository(session).save_cooldowns(self.driver)
+
+
+class AdminDriverRemoveEffectCommand(AdminDriverCommandBase):
+    scope: str | None
+
+    def __init__(
+        self,
+        *,
+        driver_id: int,
+        scope: str | None,
+        **kwargs: dict[str, Any],
+    ) -> None:
+        self.driver_id = driver_id
+        self.scope = scope
+        super().__init__(**kwargs)
+
+    async def load(self, session: AsyncSession) -> None:
+        self.driver = await DriverRepository(session).load(self.driver_id)
+
+    async def execute(self) -> Self | None:
+        if self.driver:
+            if self.scope is not None:
+                self.driver.remove_cooldown(scope=self.scope)
+            else:
+                self.driver.cooldowns.clear()
+            return self
+        return None
+
+    async def save(self, session: AsyncSession) -> None:
+        if self.driver:
+            await DriverRepository(session).save_cooldowns(self.driver)
