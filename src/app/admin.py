@@ -21,6 +21,10 @@ class AdminCityCommandBase(AdminCommandBase, ABC):
     city_id: int = 0
     city: City | None = None
 
+    def reset(self) -> Self:
+        self.city = None
+        return super().reset()
+
 
 class AdminCityCreateCommand(AdminCityCommandBase):
     def __init__(self, *, city: City, **kwargs: dict[str, Any]) -> None:
@@ -33,6 +37,12 @@ class AdminCityCreateCommand(AdminCityCommandBase):
     async def save(self, session: AsyncSession) -> None:
         if self.city:
             self.city_id = await CityRepository(session).save(self.city)
+
+    def reset(self) -> Self:
+        self.city_id = 0
+        self.city.id = 0
+        super(AdminCommandBase).reset()
+        return self
 
 
 class AdminCityReadCommand(AdminCityCommandBase):
@@ -95,6 +105,10 @@ class AdminDriverCommandBase(AdminCommandBase, ABC):
     driver_id: int = 0
     driver: Driver | None = None
 
+    def reset(self) -> Self:
+        self.driver = None
+        return super().reset()
+
 
 class AdminDriverCreateCommand(AdminDriverCommandBase):
     def __init__(self, *, driver: Driver, **kwargs: dict[str, Any]) -> None:
@@ -107,6 +121,12 @@ class AdminDriverCreateCommand(AdminDriverCommandBase):
     async def save(self, session: AsyncSession) -> None:
         if self.driver:
             self.driver_id = await DriverRepository(session).save(self.driver)
+
+    def reset(self) -> Self:
+        self.driver_id = 0
+        self.driver.id = 0
+        super(AdminCommandBase).reset()
+        return self
 
 
 class AdminDriverReadCommand(AdminDriverCommandBase):

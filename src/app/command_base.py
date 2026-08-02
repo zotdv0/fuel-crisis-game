@@ -32,6 +32,10 @@ class CommandBase(ABC):
             await self.save(session)
         return self
 
+    def reset(self) -> Self:
+        self.success = None
+        return self
+
     async def execute(self) -> Self | None:
         return self
 
@@ -45,8 +49,10 @@ class CommandBase(ABC):
         cls._registry[name] = cls
 
     @classmethod
-    def create(cls, _name: str, /, **kwargs: dict[str, Any]) -> CommandBase:
+    def create(
+        cls, _name: str, /, engine: AsyncEngine, **kwargs: dict[str, Any]
+    ) -> CommandBase:
         target = cls._registry.get(_name, None)
         if not target:
             raise ValueError(f"Unknown {cls.__name__} type: {_name!r}")
-        return target(**kwargs)
+        return target(engine=engine, **kwargs)
