@@ -19,8 +19,8 @@ dependencies = [
 dev = [
     "freezegun>=1.5.5",
     "pytest>=9.1.1",
-    "ruff>=0.15.21",
-    "ty>=0.0.57",
+    "ruff>=0.16.1",
+    "ty>=0.0.65",
 ]
 
 [tool.ty.src]
