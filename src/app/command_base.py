@@ -5,15 +5,13 @@ from typing import Any, ClassVar, Self
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from core.actions import (
-    Action,
-)
 from utils import to_snake_case
 
 
 class CommandBase(ABC):
     _engine: AsyncEngine
     _registry: ClassVar[dict[str, type[Self]]] = {}
+    success: bool | None = None
 
     def __init__(self, engine: AsyncEngine, **kwargs: dict[str, Any]) -> None:
         self._engine = engine
@@ -26,18 +24,16 @@ class CommandBase(ABC):
     async def save(self, session: AsyncSession) -> None:
         pass
 
-    @abstractmethod
-    def action(self) -> Action | None:
-        pass
-
     async def run(self, **kwargs: dict[str, Any]) -> Self:
         async with AsyncSession(self._engine) as session, session.begin():
             await self.load(session)
-            action = self.action()
-            if isinstance(action, Action):
-                action.execute()
+            result = await self.execute()
+            self.success = bool(result)
             await self.save(session)
-            return self
+        return self
+
+    async def execute(self) -> Self | None:
+        return self
 
     def __init_subclass__(cls, *, name: str = "", **kwargs: dict[str, Any]) -> None:
         super().__init_subclass__(**kwargs)

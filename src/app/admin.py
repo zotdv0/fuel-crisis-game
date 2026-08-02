@@ -11,18 +11,7 @@ from storage.repository import CityRepository, DriverRepository
 
 
 class AdminCommandBase(CommandBase, ABC):
-    async def run(self, **kwargs: dict[str, Any]) -> Self:
-        async with AsyncSession(self._engine) as session, session.begin():
-            await self.load(session)
-            await self.execute()
-            await self.save(session)
-        return self
-
-    def action(self) -> None:
-        return None
-
-    async def execute(self) -> Self | None:
-        pass
+    pass
 
 
 # ============================================================ #
