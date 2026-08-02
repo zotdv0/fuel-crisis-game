@@ -94,12 +94,24 @@ class ExpandTankCommand(DriverCommandBase):
             return ExpandTank(driver=self.driver)
         return None
 
+    async def execute(self) -> Self | None:
+        before = self.driver.capacity
+        result = await super().execute()
+        after = self.driver.capacity
+        return self if result and after > before else None
+
 
 class FillUpCarCommand(DriverCommandBase):
     def action(self) -> FillUpCar | None:
         if self.driver:
             return FillUpCar(driver=self.driver)
         return None
+
+    async def execute(self) -> Self | None:
+        before = self.driver.fuel
+        result = await super().execute()
+        after = self.driver.fuel
+        return self if result and after > before else None
 
 
 # ============================================================ #
@@ -138,6 +150,12 @@ class StealFuelCommand(TwoDriversCommandBase):
             return StealFuel(driver=self.driver, other_driver=self.other_driver)
         return None
 
+    async def execute(self) -> Self | None:
+        before = self.driver.fuel
+        result = await super().execute()
+        after = self.driver.fuel
+        return self if result and after > before else None
+
 
 class GiftFuelCommand(TwoDriversCommandBase):
     fuel: int = 0
@@ -167,6 +185,12 @@ class GiftFuelCommand(TwoDriversCommandBase):
             )
         return None
 
+    async def execute(self) -> Self | None:
+        before = self.other_driver.fuel
+        result = await super().execute()
+        after = self.other_driver.fuel
+        return self if result and after > before else None
+
 
 class DuelCommand(TwoDriversCommandBase):
     fuel: int = 0
@@ -195,3 +219,9 @@ class DuelCommand(TwoDriversCommandBase):
                 fuel=self.fuel,
             )
         return None
+
+    async def execute(self) -> Self | None:
+        before = self.driver.fuel
+        result = await super().execute()
+        after = self.driver.fuel
+        return self if result and after > before else None
