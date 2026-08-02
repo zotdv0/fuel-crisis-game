@@ -409,6 +409,101 @@ class PlayerCommandsTestCase(AsyncEngineTestCase):
         ).run()
         self.assertTrue(cmd.success, "Car filled up")
 
+    async def test_steal_fuel(self) -> None:
+        self.assertIn("steal_fuel", CommandBase._registry)
+        await self.test_enter_city()
+        cmd0 = await CommandBase.create(
+            "enter_city",
+            driver_id=self.other_driver.id,
+            city_id=self.city.id,
+            engine=self._engine,
+        ).run()
+        assert cmd0.success
+
+        cmd = await CommandBase.create(
+            "steal_fuel",
+            driver_id=self.driver.id,
+            other_driver_id=self.other_driver.id,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd.success, "Fuel stealed")
+        self.assertGreater(cmd.driver.fuel, 5)
+        self.assertLess(cmd.other_driver.fuel, 5)
+
+        cmd1 = await CommandBase.create(
+            "steal_fuel",
+            driver_id=self.other_driver.id,
+            other_driver_id=self.driver.id,
+            engine=self._engine,
+        ).run()
+        self.assertFalse(cmd1.success, "Fuel not stealed")
+
+    async def test_gift_fuel(self) -> None:
+        self.assertIn("gift_fuel", CommandBase._registry)
+        await self.test_enter_city()
+        cmd0 = await CommandBase.create(
+            "enter_city",
+            driver_id=self.other_driver.id,
+            city_id=self.city.id,
+            engine=self._engine,
+        ).run()
+        assert cmd0.success
+
+        cmd = await CommandBase.create(
+            "gift_fuel",
+            driver_id=self.driver.id,
+            other_driver_id=self.other_driver.id,
+            fuel=5,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd.success, "Fuel gifted")
+        self.assertEqual(cmd.driver.fuel, 0)
+        self.assertEqual(cmd.other_driver.fuel, 10)
+
+        cmd1 = await CommandBase.create(
+            "gift_fuel",
+            driver_id=self.other_driver.id,
+            other_driver_id=self.driver.id,
+            fuel=6,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd1.success, "Fuel gifted back")
+        self.assertEqual(cmd1.driver.fuel, 4)
+        self.assertEqual(cmd1.other_driver.fuel, 6)
+
+    async def test_duel(self) -> None:
+        self.assertIn("duel", CommandBase._registry)
+        await self.test_enter_city()
+        cmd0 = await CommandBase.create(
+            "enter_city",
+            driver_id=self.other_driver.id,
+            city_id=self.city.id,
+            engine=self._engine,
+        ).run()
+        assert cmd0.success
+
+        cmd = await CommandBase.create(
+            "duel",
+            driver_id=self.driver.id,
+            other_driver_id=self.other_driver.id,
+            fuel=3,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd.success, "Duel won")
+        self.assertEqual(cmd.driver.fuel, 8)
+        self.assertEqual(cmd.other_driver.fuel, 2)
+
+        cmd1 = await CommandBase.create(
+            "duel",
+            driver_id=self.other_driver.id,
+            other_driver_id=self.driver.id,
+            fuel=2,
+            engine=self._engine,
+        ).run()
+        self.assertFalse(cmd1.success, "Duel lost")
+        self.assertEqual(cmd1.driver.fuel, 0)
+        self.assertEqual(cmd1.other_driver.fuel, 10)
+
 
 if __name__ == "__main__":
     unittest.main()
