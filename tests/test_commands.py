@@ -285,5 +285,130 @@ class AdminCommandsTestCase(AsyncEngineTestCase):
             self.assertFalse(driver6.has_active_cooldown("test2"), "Second removed")
 
 
+class PlayerCommandsTestCase(AsyncEngineTestCase):
+    driver: Driver
+    other_driver: Driver
+    city: City
+
+    async def asyncSetUp(self) -> None:
+        await super().asyncSetUp()
+        self.city = City(
+            name="Test City",
+            win_price=10,
+            init_fuel=5,
+            init_capacity=10,
+            station_capacity=10,
+            canister_capacity=10,
+            canister_price=5,
+            steal_capacity=10,
+            protection_force=0.0,
+            init_cooldown_durations={},
+        )
+        cmd = await CommandBase.create(
+            "admin_city_create",
+            city=self.city,
+            engine=self._engine,
+        ).run()
+        self.city.id = cmd.city.id
+        self.driver = Driver(
+            name="Test Driver",
+            fuel=5,
+            capacity=10,
+            luck=1.0,
+        )
+        cmd = await CommandBase.create(
+            "admin_driver_create",
+            driver=self.driver,
+            engine=self._engine,
+        ).run()
+        self.driver.id = cmd.driver.id
+        self.other_driver = Driver(
+            name="Other Driver",
+            fuel=5,
+            capacity=10,
+            luck=0.0,
+        )
+        cmd = await CommandBase.create(
+            "admin_driver_create",
+            driver=self.other_driver,
+            engine=self._engine,
+        ).run()
+        self.other_driver.id = cmd.driver.id
+
+    async def asyncTearDown(self) -> None:
+        async with AsyncSession(self._engine) as session:
+            await truncate_tables(session, EffectModel, DriverModel, CityModel)
+        await super().asyncTearDown()
+
+    async def test_enter_city(self) -> None:
+        self.assertIn("enter_city", CommandBase._registry)
+
+        cmd = await CommandBase.create(
+            "enter_city",
+            driver_id=self.driver.id,
+            city_id=self.city.id,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd.success, "Entered city")
+        assert hasattr(cmd, "driver") and isinstance(cmd.driver, Driver)
+        self.assertIsNotNone(cmd.driver.city)
+
+    async def test_leave_city(self) -> None:
+        self.assertIn("leave_city", CommandBase._registry)
+        cmd = await CommandBase.create(
+            "leave_city",
+            driver_id=self.driver.id,
+            engine=self._engine,
+        ).run()
+        self.assertFalse(cmd.success, "Not in city")
+
+        await self.test_enter_city()
+        await cmd.reset().run()
+        self.assertFalse(cmd.success, "Not enough fuel")
+
+        cmd1 = await CommandBase.create(
+            "admin_driver_update",
+            driver_id=self.driver.id,
+            update={"fuel": self.city.win_price},
+            engine=self._engine,
+        ).run()
+        assert cmd1.success
+        await cmd.reset().run()
+        self.assertTrue(cmd.success, "Leaved city")
+        self.assertIsNone(cmd.driver.city)
+
+    async def test_expand_tank(self) -> None:
+        self.assertIn("expand_tank", CommandBase._registry)
+        await self.test_enter_city()
+
+        cmd = await CommandBase.create(
+            "expand_tank",
+            driver_id=self.driver.id,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd.success, "Capacity increased")
+
+        cmd1 = await CommandBase.create(
+            "admin_driver_remove_effect",
+            driver_id=self.driver.id,
+            scope="expand_tank",
+            engine=self._engine,
+        ).run()
+        assert cmd1.success
+        await cmd.reset().run()
+        self.assertFalse(cmd.success, "Not enough fuel")
+
+    async def test_fill_up_car(self) -> None:
+        self.assertIn("fill_up_car", CommandBase._registry)
+        await self.test_enter_city()
+
+        cmd = await CommandBase.create(
+            "fill_up_car",
+            driver_id=self.driver.id,
+            engine=self._engine,
+        ).run()
+        self.assertTrue(cmd.success, "Car filled up")
+
+
 if __name__ == "__main__":
     unittest.main()
