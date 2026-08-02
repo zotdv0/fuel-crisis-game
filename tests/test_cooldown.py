@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from freezegun import freeze_time
 
-from app.cooldown import CoolDown, CoolDownContainer
+from core.cooldown import CoolDown, CoolDownContainer
 
 
 class CoolDownTest(unittest.TestCase):

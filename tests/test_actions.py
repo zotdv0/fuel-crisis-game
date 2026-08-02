@@ -4,7 +4,7 @@ from typing import Any
 
 from freezegun import freeze_time
 
-from app.actions import (
+from core.actions import (
     Action,
     Duel,
     EnterCity,
@@ -14,8 +14,8 @@ from app.actions import (
     LeaveCity,
     StealFuel,
 )
-from app.city import City
-from app.driver import Driver
+from core.city import City
+from core.driver import Driver
 
 
 def repeat_action(action: Action, n: int = 100) -> Generator[bool, Any]:
@@ -31,7 +31,7 @@ class ExactActionsTest(unittest.TestCase):
             init_capacity=150,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
             steal_capacity=20,
             protection_force=0.25,
         )
@@ -160,7 +160,7 @@ class ProbabilityActionsTest(unittest.TestCase):
             init_capacity=150,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
             steal_capacity=20,
             protection_force=0.25,
         )
@@ -310,7 +310,7 @@ class CoolDownActionsTest(unittest.TestCase):
             station_capacity=20,
             canister_capacity=10,
             canister_price=20,
-            price_win=100,
+            win_price=100,
             steal_capacity=10,
             protection_force=0.0,
             init_cooldown_durations={

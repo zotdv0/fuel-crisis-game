@@ -1,4 +1,5 @@
 import re
+from datetime import UTC, datetime
 
 
 def to_snake_case(text: str) -> str:
@@ -9,3 +10,7 @@ def to_snake_case(text: str) -> str:
     text = re.sub(r"([A-Z]+)\s+([0-9]+)", r"\1\2", text)
     text = "_".join(text.split())
     return text.lower()
+
+
+def utcnow() -> datetime:
+    return datetime.now(tz=UTC)

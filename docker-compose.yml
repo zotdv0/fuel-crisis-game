@@ -1,0 +1,49 @@
+services:
+  # ---- Dev + Test: one Postgres instance ----
+  postgres-local:
+    image: postgres:${POSTGRES_VERSION:-18}-alpine
+    profiles: ["local"]
+    container_name: fcg_postgres_local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${LOCAL_ADMIN_USER}
+      POSTGRES_PASSWORD: ${LOCAL_ADMIN_PASSWORD}
+      POSTGRES_DB: postgres
+    ports:
+      - "${LOCAL_DB_PORT:-5432}:5432"
+    volumes:
+      - pg_local:/var/lib/postgresql
+      - ./db/init-local:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---- Prod: separate instance, only ever started with --profile prod, on the server ----
+  postgres-prod:
+    image: postgres:${POSTGRES_VERSION:-18}
+    profiles: ["prod"]
+    container_name: fcg_postgres_prod
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${PROD_BOOTSTRAP_USER:-postgres}
+      POSTGRES_PASSWORD: ${PROD_BOOTSTRAP_PASSWORD}
+      POSTGRES_DB: postgres
+    ports:
+      - "${PROD_DB_PORT:-5432}:5432"
+    volumes:
+      - pg_prod:/var/lib/postgresql
+      - ./db/init-prod:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+volumes:
+  pg_local:
+  pg_prod:

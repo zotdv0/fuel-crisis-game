@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Self
 
-tz = None
+# Timezone required
+tz = UTC
 
 
 class CoolDown:
@@ -10,11 +11,20 @@ class CoolDown:
     _expires: datetime | None = None
     _duration: int | None = None
 
-    def __init__(self, duration: int | None = None) -> None:
-        self._created = datetime.now(tz=tz)
-        self._duration = duration
-        if duration is not None:
-            self._expires = self._created + timedelta(seconds=duration)
+    def __init__(
+        self,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        duration: int | None = None,
+    ) -> None:
+        self._created = start or datetime.now(tz=tz)
+        if end is not None:
+            self._expires = end
+            self._duration = int((self._expires - self._created).total_seconds())
+        else:
+            self._duration = duration
+            if duration is not None:
+                self._expires = self._created + timedelta(seconds=duration)
 
     @property
     def created(self) -> datetime:
@@ -23,6 +33,16 @@ class CoolDown:
     @property
     def expires(self) -> datetime | None:
         return self._expires
+
+    @expires.setter
+    def expires(self, value: datetime | None) -> None:
+        if value is None:
+            self._expires = None
+            self._duration = None
+        else:
+            self._expires = max(value, self._created)
+            assert self._expires is not None
+            self._duration = int((self._expires - self._created).total_seconds())
 
     @property
     def duration(self) -> int | None:
@@ -81,12 +101,27 @@ class CoolDownContainer:
             return self.cooldowns[scope].is_active()
         return False
 
-    def add_cooldown(self, scope: str, seconds: float | None) -> Self:
-        if seconds is None:
+    def add_cooldown(
+        self,
+        scope: str,
+        seconds: float | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> Self:
+        if seconds is None and end is None:
             self.cooldowns[scope] = CoolDown()
         elif self.has_active_cooldown(scope):
-            if seconds > 0:
+            if start is not None:
+                self.cooldowns[scope].expires = end
+            elif seconds and seconds > 0:
                 self.cooldowns[scope] += seconds
-        elif seconds > 0:
-            self.cooldowns[scope] = CoolDown(int(seconds))
+        elif start is not None:
+            self.cooldowns[scope] = CoolDown(start=start, end=end)
+        elif seconds and seconds > 0:
+            self.cooldowns[scope] = CoolDown(duration=int(seconds))
+        return self
+
+    def remove_cooldown(self, scope: str) -> Self:
+        if self.has_active_cooldown(scope):
+            self.cooldowns[scope].stop()
         return self

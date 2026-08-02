@@ -1,6 +1,6 @@
 import unittest
 
-from app.utils import to_snake_case
+from utils import to_snake_case
 
 
 class TestUtils(unittest.TestCase):

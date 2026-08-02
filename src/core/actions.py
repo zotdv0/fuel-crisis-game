@@ -2,10 +2,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
 
-from app.city import City
-from app.cooldown import CoolDownContainer
-from app.driver import Driver
-from app.utils import to_snake_case
+from core.city import City
+from core.cooldown import CoolDownContainer
+from core.driver import Driver
+from utils import to_snake_case
 
 
 class Action(ABC):
@@ -107,8 +107,8 @@ class LeaveCity(Action, WithDriver):
     def _execute(self) -> bool:
         if not self.driver.city:
             return False
-        if self.driver.fuel >= self.driver.city.price_win:
-            self.driver.sub_fuel(self.driver.city.price_win)
+        if self.driver.fuel >= self.driver.city.win_price:
+            self.driver.sub_fuel(self.driver.city.win_price)
             self.driver.city = None
             return True
         return False
